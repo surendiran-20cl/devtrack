@@ -28,6 +28,7 @@ Prefer server-rendered pages and standard HTML forms. Do not introduce a separat
 ## Database rules
 
 - Use SQLAlchemy ORM for application queries and writes; do not build SQL statements by concatenating user input.
+- Use a database transaction when an action makes multiple related writes that must be treated as one change (for example, creating related records or deleting a project and its tasks). Commit only when all required operations succeed; on an error, roll back so partial changes are not left behind.
 - Keep the ownership relationships explicit: each project belongs to a user, and each task belongs to a project.
 - Every project lookup or mutation must be scoped to the signed-in owner. Every task operation must verify the parent project belongs to that user as well as verifying the task belongs to that project.
 - Do not persist project progress as an independently editable value. Calculate it from completed tasks; a project with no tasks has 0% progress.
@@ -45,6 +46,7 @@ Prefer server-rendered pages and standard HTML forms. Do not introduce a separat
 - Treat IDs from URLs and forms as untrusted. Check ownership on the server for every read, update, and delete; return a safe not-found response when a record is missing or belongs to another user.
 - Keep validation feedback understandable and preserve entered form values where practical.
 - Use Jinja2's default escaping. Never mark user-provided project or task text as safe HTML.
+- Make forms accessible: associate a visible `<label>` with every form field, ensure all controls and actions are usable with a keyboard, preserve clear visible focus indicators, and use semantic HTML elements appropriate to the page structure and actions.
 - Ask before changing public route behavior or replacing server-rendered pages with a different architecture.
 
 ## Testing expectations
@@ -60,6 +62,7 @@ Prefer server-rendered pages and standard HTML forms. Do not introduce a separat
 
 - Store only password hashes made with a suitable password-hashing library; never log or persist plaintext passwords.
 - Use server-side sessions with a secret supplied through local environment configuration, not committed source code. Set appropriate cookie flags (`HttpOnly`, `SameSite`, and `Secure` when deployed over HTTPS).
+- Configure a sensible session expiration so inactive sessions do not remain valid indefinitely. Logout must invalidate the server-side session, and session data must contain only what is needed to identify the signed-in user; never store passwords, password hashes, or other sensitive information in it.
 - Protect state-changing forms against CSRF before exposing the app to other users or deploying it.
 - Enforce user ownership in backend queries and actions; hiding links in templates is not an access-control check.
 - Use SQLAlchemy parameterized operations, validate status/priority against the allowed values, and escape user text in templates.
