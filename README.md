@@ -17,7 +17,9 @@ Personal projects and their to-do items can end up scattered across notes, sprea
 
 These are planned features; they are not implemented yet.
 
-## Technology stack
+## Planned technology stack
+
+These technologies are planned for upcoming milestones. Only FastAPI, Uvicorn, and Jinja2 are currently listed as dependencies for the homepage milestone; database and testing dependencies have not been added yet.
 
 - Python and FastAPI for the backend.
 - SQLAlchemy ORM for database access.
@@ -27,7 +29,7 @@ These are planned features; they are not implemented yet.
 
 ## Development status
 
-**Planning stage.** The project requirements and agent guidance have been documented. Application code, database models, pages, and tests have not been created yet.
+**Homepage foundation implemented.** The project now has a minimal FastAPI application, a Jinja2-rendered homepage, and responsive CSS. Authentication, database models, projects, tasks, dashboard calculations, and tests have not been implemented yet.
 
 ## Planned folder structure
 
@@ -36,26 +38,32 @@ The structure below is a plan and may be adjusted as implementation develops.
 ```text
 devtrack/
 |-- app/
+|   |-- __init__.py
 |   |-- main.py
-|   |-- database.py
-|   |-- models.py
-|   |-- auth.py
-|   |-- dependencies.py
-|   |-- routes/
-|   |-- services/
 |   |-- templates/
+|   |   `-- home.html
 |   `-- static/
-|-- tests/
+|       `-- css/
+|           `-- styles.css
+|-- requirements.txt
 |-- .env.example
 |-- .gitignore
 |-- AGENTS.md
 |-- README.md
-`-- requirements.txt
 ```
 
 ## Installation and running
 
-**Upcoming:** The application and dependency list do not exist yet, so DevTrack cannot be installed or run at this stage. Once the initial app and `requirements.txt` are added, setup instructions will be documented here. The intended local workflow is to create a Python virtual environment, install the listed dependencies, configure local settings, and start the FastAPI development server.
+For this homepage milestone, open PowerShell in the project folder and run:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
+
+Then visit <http://127.0.0.1:8000>. Authentication, database setup, and account-specific pages are not part of this milestone yet.
 
 ## Tests
 
