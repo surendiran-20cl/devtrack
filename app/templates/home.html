@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="DevTrack is a simple place to organize personal projects and their tasks.">
+    <title>DevTrack — Make progress on what matters</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="DevTrack home">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span>DevTrack</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-link" href="#features">Explore the plan</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> A calmer way to stay on track</p>
+          <h1 id="hero-title">Make progress on what <span>matters.</span></h1>
+          <p class="hero-description">
+            DevTrack is being built to bring your personal projects and the next steps inside them into one clear place.
+          </p>
+          <a class="text-link" href="#features">See what’s planned <span aria-hidden="true">↓</span></a>
+        </div>
+
+        <aside class="preview-card" aria-label="Preview of a planned project">
+          <div class="preview-topline">
+            <span class="preview-label">PROJECT PREVIEW</span>
+            <span class="preview-menu" aria-hidden="true">•••</span>
+          </div>
+          <p class="preview-kicker">A little at a time</p>
+          <h2>Personal website</h2>
+          <p class="preview-note">A sample of the project view planned for DevTrack.</p>
+          <div class="progress-heading"><span>Planned progress view</span><span>—</span></div>
+          <div class="progress-track" aria-hidden="true"><span></span></div>
+          <div class="preview-footer"><span class="task-icon" aria-hidden="true">✓</span> Tasks will live inside each project</div>
+        </aside>
+      </section>
+
+      <section class="features" id="features" aria-labelledby="features-title">
+        <div class="section-heading">
+          <p class="eyebrow">THE MVP PLAN</p>
+          <h2 id="features-title">A simple home for your projects</h2>
+          <p>These are planned capabilities. They are not implemented yet.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">01</span>
+            <h3>Projects with a clear goal</h3>
+            <p>Keep a project’s name, notes, due date, and task-based progress together.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">02</span>
+            <h3>Tasks with useful context</h3>
+            <p>Plan work with a status, priority, and optional due date for each task.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">03</span>
+            <h3>Your work, kept private</h3>
+            <p>The planned app will keep each user’s projects and tasks private to their account.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="brand footer-brand"><span class="brand-mark" aria-hidden="true">D</span><span>DevTrack</span></span>
+      <p>A personal project, taking shape one step at a time.</p>
+    </footer>
+  </body>
+</html>
