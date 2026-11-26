@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.security import hash_password
+from app.security import hash_password, verify_password
 
 
 APP_DIR = Path(__file__).resolve().parent
@@ -116,3 +116,42 @@ async def register_user(request: Request, database: Session = Depends(get_db)):
         )
 
     return RedirectResponse(url="/register?registered=true", status_code=303)
+
+
+@app.get("/login", name="login")
+def login_page(request: Request, verified: bool = False):
+    """Display the login form."""
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={
+            "request": request,
+            "error": None,
+            "username": "",
+            "verified": verified,
+        },
+    )
+
+
+@app.post("/login", name="login_submit")
+async def verify_login(request: Request, database: Session = Depends(get_db)):
+    """Verify submitted credentials without creating a login session."""
+    form_data = await request.form()
+    username = str(form_data.get("username", "")).strip()
+    password = str(form_data.get("password", ""))
+
+    user = database.scalar(select(User).where(User.username == username)) if username else None
+    if user is None or not password or not verify_password(password, user.hashed_password):
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={
+                "request": request,
+                "error": "Username or password is incorrect.",
+                "username": username,
+                "verified": False,
+            },
+            status_code=400,
+        )
+
+    return RedirectResponse(url="/login?verified=true", status_code=303)

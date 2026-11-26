@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Log in to DevTrack.">
+    <title>Log in | DevTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="DevTrack home">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span>DevTrack</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-link" href="/">Home</a>
+      </nav>
+    </header>
+
+    <main class="register-main">
+      <section class="register-card" aria-labelledby="login-title">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1 id="login-title">Log in to DevTrack</h1>
+        <p class="register-intro">Enter your username and password to verify your credentials.</p>
+
+        {% if verified %}
+          <p class="form-message form-success" role="status">Credentials verified.</p>
+        {% endif %}
+        {% if error %}
+          <p class="form-message form-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form action="{{ url_for('login_submit') }}" method="post">
+          <div class="form-field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username" required>
+          </div>
+          <div class="form-field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="register-button" type="submit">Verify credentials</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="brand footer-brand"><span class="brand-mark" aria-hidden="true">D</span><span>DevTrack</span></span>
+      <p>A personal project, taking shape one step at a time.</p>
+    </footer>
+  </body>
+</html>
