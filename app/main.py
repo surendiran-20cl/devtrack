@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import get_current_user
 from app.models import User
 from app.security import hash_password, verify_password
 
@@ -47,6 +48,22 @@ def home(request: Request):
         request=request,
         name="home.html",
         context={"request": request},
+    )
+
+
+@app.get("/dashboard", name="dashboard")
+def dashboard(
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+):
+    """Show the current user's basic dashboard."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={"request": request, "username": current_user.username},
     )
 
 
