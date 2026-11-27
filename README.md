@@ -1,70 +1,81 @@
 # DevTrack
 
-DevTrack is a planned personal project and task management web application. Users will be able to organize projects and manage the tasks that belong to each project.
+DevTrack is a personal project and task management web application built with FastAPI, SQLAlchemy, SQLite, Jinja2, and HTML/CSS.
 
-## The problem DevTrack aims to solve
+## Current features
 
-Personal projects and their to-do items can end up scattered across notes, spreadsheets, or separate tools. DevTrack aims to give each user one simple place to see their projects, track task status, and understand overall progress.
+- User registration with unique usernames and email addresses. Passwords are stored as Argon2 hashes.
+- Login checks credentials and creates a signed-cookie session. Invalid credentials receive a generic error.
+- Logout clears the session.
+- A protected `/dashboard` page welcomes the signed-in user by username. Visitors without a valid session are redirected to `/login`.
+- A public homepage describing the planned app.
 
-## Planned MVP features
+Project and task creation, editing, deletion, and dashboard totals are **not implemented yet**.
 
-- User registration, login, and logout.
-- Private project and task data: each user can access and manage only their own records.
-- Create, view, edit, and delete projects. A project will have a required name, optional description and due date, and progress calculated from its completed tasks.
-- Create, view, edit, and delete tasks inside projects. A task will have a required title, optional description and due date, a status (To Do, In Progress, or Completed), and a priority (Low, Medium, or High).
-- A dashboard showing total projects, total tasks, completed tasks, pending tasks, and recently updated projects.
-- A clean, simple interface designed to work on desktop and mobile screens.
+## Install and configure
 
-These are planned features; they are not implemented yet.
-
-## Planned technology stack
-
-These technologies are planned for upcoming milestones. Only FastAPI, Uvicorn, and Jinja2 are currently listed as dependencies for the homepage milestone; database and testing dependencies have not been added yet.
-
-- Python and FastAPI for the backend.
-- SQLAlchemy ORM for database access.
-- SQLite for initial local development.
-- Jinja2 templates, HTML, CSS, and minimal JavaScript for the web interface.
-- Pytest and FastAPI `TestClient` for automated tests.
-
-## Development status
-
-**Homepage foundation implemented.** The project now has a minimal FastAPI application, a Jinja2-rendered homepage, and responsive CSS. Authentication, database models, projects, tasks, dashboard calculations, and tests have not been implemented yet.
-
-## Planned folder structure
-
-The structure below is a plan and may be adjusted as implementation develops.
-
-```text
-devtrack/
-|-- app/
-|   |-- __init__.py
-|   |-- main.py
-|   |-- templates/
-|   |   `-- home.html
-|   `-- static/
-|       `-- css/
-|           `-- styles.css
-|-- requirements.txt
-|-- .env.example
-|-- .gitignore
-|-- AGENTS.md
-|-- README.md
-```
-
-## Installation and running
-
-For this homepage milestone, open PowerShell in the project folder and run:
+From the project folder, use PowerShell to create and activate a virtual environment and install dependencies:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
+
+Set a private session-signing secret in the current PowerShell session. This example generates a random value; do not commit the secret or use a fixed example value in production.
+
+```powershell
+$env:DEVTRACK_SESSION_SECRET = (python -c "import secrets; print(secrets.token_urlsafe(32))")
+```
+
+Keep the same secret while you want existing browser sessions to remain valid. For HTTPS deployments, also set `$env:DEVTRACK_SESSION_HTTPS_ONLY = "true"` so the session cookie uses the `Secure` flag. Leave that setting unset for local HTTP development.
+
+## Initialize the local database
+
+The SQLite file `devtrack.db` is stored in the project root and ignored by Git. The app does not create database tables automatically. On first setup, create the current `users` table with:
+
+```powershell
+python -c "from app.database import Base, engine; from app.models import User; Base.metadata.create_all(bind=engine)"
+```
+
+This creates missing tables for the models imported by the command. A migration system has not been added yet.
+
+## Start the app
+
+With the virtual environment active and `DEVTRACK_SESSION_SECRET` set:
+
+```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-Then visit <http://127.0.0.1:8000>. Authentication, database setup, and account-specific pages are not part of this milestone yet.
+Open <http://127.0.0.1:8000>. Registration is at `/register`, login is at `/login`, and a signed-in user can visit `/dashboard`. Logout is handled by `POST /logout`.
 
-## Tests
+## Run tests
 
-**Upcoming:** Tests have not been created yet. The plan is to use Pytest with FastAPI `TestClient` and a separate temporary SQLite database, then document the test command here when the test suite exists.
+The tests use a separate temporary SQLite database and do not use the local `devtrack.db` file.
+
+```powershell
+python -m pytest
+```
+
+## Project structure
+
+```text
+devtrack/
+|-- app/
+|   |-- database.py
+|   |-- dependencies.py
+|   |-- main.py
+|   |-- models.py
+|   |-- security.py
+|   |-- static/css/styles.css
+|   `-- templates/
+|       |-- dashboard.html
+|       |-- home.html
+|       |-- login.html
+|       `-- register.html
+|-- tests/
+|-- requirements.txt
+|-- AGENTS.md
+`-- README.md
+```
