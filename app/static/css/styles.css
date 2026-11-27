@@ -142,6 +142,10 @@ h1 span { color: var(--green); }
 .form-message { margin: 0 0 20px; padding: 11px 13px; border-radius: 7px; font-size: 13px; line-height: 1.5; }
 .form-error { background: #fff0ed; color: #8c3024; }
 .form-success { background: var(--mint); color: var(--green-dark); }
+.project-list { margin: 0; padding: 0; list-style: none; }
+.project-item { padding: 16px 0; border-top: 1px solid var(--line); }
+.project-item h3 { margin-bottom: 6px; font-size: 17px; }
+.project-item p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 
 @media (max-width: 760px) {
   .hero { min-height: auto; grid-template-columns: 1fr; gap: 48px; padding: 65px 0 70px; }

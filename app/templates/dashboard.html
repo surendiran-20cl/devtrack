@@ -26,6 +26,24 @@
         <p class="register-intro">You are signed in to DevTrack.</p>
         <a class="text-link" href="{{ url_for('project_create') }}">Create a project <span aria-hidden="true">→</span></a>
       </section>
+
+      <section class="register-card" aria-labelledby="projects-title">
+        <h2 id="projects-title">Your projects</h2>
+        {% if projects %}
+          <ul class="project-list">
+            {% for project in projects %}
+              <li class="project-item">
+                <h3>{{ project.name }}</h3>
+                {% if project.description %}
+                  <p>{{ project.description }}</p>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="register-intro">You don't have any projects yet. Create one to get started.</p>
+        {% endif %}
+      </section>
     </main>
 
     <footer class="site-footer">

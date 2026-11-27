@@ -55,15 +55,26 @@ def home(request: Request):
 def dashboard(
     request: Request,
     current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
 ):
-    """Show the current user's basic dashboard."""
+    """Show the current user's dashboard and projects."""
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
+
+    projects = database.scalars(
+        select(Project)
+        .where(Project.owner_id == current_user.id)
+        .order_by(Project.id)
+    ).all()
 
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
-        context={"request": request, "username": current_user.username},
+        context={
+            "request": request,
+            "username": current_user.username,
+            "projects": projects,
+        },
     )
 
 
