@@ -1,3 +1,9 @@
+import base64
+import json
+
+from itsdangerous import TimestampSigner
+from sqlalchemy import select
+
 from app.main import app
 from app.models import User
 from app.security import hash_password
@@ -38,6 +44,24 @@ def test_login_verifies_correct_credentials(client):
     assert response.status_code == 200
     assert "Credentials verified." in response.text
     assert "Username or password is incorrect." not in response.text
+    assert "session" in client.cookies
+
+    session_middleware = next(
+        middleware
+        for middleware in app.user_middleware
+        if middleware.cls.__name__ == "SessionMiddleware"
+    )
+    signed_session = TimestampSigner(session_middleware.kwargs["secret_key"]).unsign(
+        client.cookies["session"]
+    )
+    session_data = json.loads(base64.b64decode(signed_session))
+    database = app.state.testing_session_local()
+    try:
+        user = database.scalar(select(User).where(User.username == "testuser"))
+        assert user is not None
+        assert session_data == {"user_id": user.id}
+    finally:
+        database.close()
 
 
 def test_login_shows_same_generic_error_for_invalid_credentials(client):
@@ -57,3 +81,20 @@ def test_login_shows_same_generic_error_for_invalid_credentials(client):
     assert expected_error in wrong_password_response.text
     assert expected_error in unknown_username_response.text
     assert "testuser" not in unknown_username_response.text
+    assert "session" not in wrong_password_response.cookies
+    assert "session" not in unknown_username_response.cookies
+    assert "session" not in client.cookies
+
+
+def test_logout_clears_the_session(client):
+    _create_user(client, "testuser", "correct-password")
+    client.post(
+        "/login",
+        data={"username": "testuser", "password": "correct-password"},
+    )
+    assert "session" in client.cookies
+
+    response = client.post("/logout", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert "session" not in client.cookies

@@ -1,9 +1,11 @@
+import os
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -14,8 +16,26 @@ from app.security import hash_password, verify_password
 
 
 APP_DIR = Path(__file__).resolve().parent
+SESSION_SECRET = os.environ.get("DEVTRACK_SESSION_SECRET")
+if not SESSION_SECRET:
+    raise RuntimeError(
+        "Set the DEVTRACK_SESSION_SECRET environment variable before starting DevTrack."
+    )
+
+SESSION_COOKIE_SECURE = os.environ.get("DEVTRACK_SESSION_HTTPS_ONLY", "").lower() in {
+    "1",
+    "true",
+    "yes",
+}
 
 app = FastAPI(title="DevTrack")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET,
+    max_age=30 * 60,
+    same_site="lax",
+    https_only=SESSION_COOKIE_SECURE,
+)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 
@@ -142,6 +162,7 @@ async def verify_login(request: Request, database: Session = Depends(get_db)):
 
     user = database.scalar(select(User).where(User.username == username)) if username else None
     if user is None or not password or not verify_password(password, user.hashed_password):
+        request.session.clear()
         return templates.TemplateResponse(
             request=request,
             name="login.html",
@@ -154,4 +175,13 @@ async def verify_login(request: Request, database: Session = Depends(get_db)):
             status_code=400,
         )
 
+    request.session.clear()
+    request.session["user_id"] = user.id
     return RedirectResponse(url="/login?verified=true", status_code=303)
+
+
+@app.post("/logout", name="logout")
+def logout(request: Request):
+    """Clear the current signed-cookie session."""
+    request.session.clear()
+    return RedirectResponse(url="/login", status_code=303)

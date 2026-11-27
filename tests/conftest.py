@@ -1,8 +1,16 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+
+# Keep tests runnable without a developer secret; this value is only for tests.
+if not os.environ.get("DEVTRACK_SESSION_SECRET"):
+    os.environ["DEVTRACK_SESSION_SECRET"] = (
+        "devtrack-test-only-session-secret-do-not-use-in-production"
+    )
 
 from app.database import Base, get_db
 from app.main import app
