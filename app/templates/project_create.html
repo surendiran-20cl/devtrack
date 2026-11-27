@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Create a DevTrack project.">
+    <title>Create project | DevTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="DevTrack home">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span>DevTrack</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+      </nav>
+    </header>
+
+    <main class="register-main">
+      <section class="register-card" aria-labelledby="project-title">
+        <p class="eyebrow">YOUR WORKSPACE</p>
+        <h1 id="project-title">Create a project</h1>
+        <p class="register-intro">Give your project a name and, if useful, a short description.</p>
+
+        {% if error %}
+          <p class="form-message form-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form action="{{ url_for('project_create_submit') }}" method="post">
+          <div class="form-field">
+            <label for="name">Project name</label>
+            <input id="name" name="name" type="text" value="{{ name }}" required>
+          </div>
+          <div class="form-field">
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="4">{{ description }}</textarea>
+          </div>
+          <button class="register-button" type="submit">Create project</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="brand footer-brand"><span class="brand-mark" aria-hidden="true">D</span><span>DevTrack</span></span>
+      <p>A personal project, taking shape one step at a time.</p>
+    </footer>
+  </body>
+</html>

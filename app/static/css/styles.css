@@ -135,7 +135,8 @@ h1 span { color: var(--green); }
 .form-field { margin-bottom: 18px; }
 .form-field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
 .form-field input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd8ce; border-radius: 7px; color: var(--ink); font: inherit; }
-.form-field input:focus-visible, .register-button:focus-visible { outline: 3px solid #d18143; outline-offset: 3px; }
+.form-field textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd8ce; border-radius: 7px; color: var(--ink); font: inherit; resize: vertical; }
+.form-field input:focus-visible, .form-field textarea:focus-visible, .register-button:focus-visible { outline: 3px solid #d18143; outline-offset: 3px; }
 .register-button { width: 100%; min-height: 46px; margin-top: 4px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .register-button:hover { background: var(--green-dark); }
 .form-message { margin: 0 0 20px; padding: 11px 13px; border-radius: 7px; font-size: 13px; line-height: 1.5; }

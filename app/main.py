@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import User
+from app.models import Project, User
 from app.security import hash_password, verify_password
 
 
@@ -65,6 +65,55 @@ def dashboard(
         name="dashboard.html",
         context={"request": request, "username": current_user.username},
     )
+
+
+@app.get("/projects/new", name="project_create")
+def project_create_page(
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+):
+    """Display the form for creating a project."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="project_create.html",
+        context={"request": request, "error": None, "name": "", "description": ""},
+    )
+
+
+@app.post("/projects/new", name="project_create_submit")
+async def create_project(
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Create a project owned by the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    form_data = await request.form()
+    name = str(form_data.get("name", "")).strip()
+    description = str(form_data.get("description", "")).strip() or None
+
+    if not name:
+        return templates.TemplateResponse(
+            request=request,
+            name="project_create.html",
+            context={
+                "request": request,
+                "error": "Please enter a project name.",
+                "name": name,
+                "description": description or "",
+            },
+            status_code=400,
+        )
+
+    project = Project(name=name, description=description, owner=current_user)
+    database.add(project)
+    database.commit()
+    return RedirectResponse(url="/dashboard", status_code=303)
 
 
 @app.get("/register", name="register")
