@@ -62,7 +62,10 @@
               {% endfor %}
             </ul>
           {% else %}
-            <p class="task-empty-state">No tasks yet. Create a task to get started.</p>
+            <div class="empty-state">
+              <p class="task-empty-state">No tasks yet. Create a task to get started.</p>
+              <a class="text-link" href="{{ url_for('task_create', project_id=project.id) }}">Create a task <span aria-hidden="true">→</span></a>
+            </div>
           {% endif %}
         </section>
       </article>
