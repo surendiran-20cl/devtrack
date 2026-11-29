@@ -1,6 +1,8 @@
+from datetime import date
+
 from sqlalchemy import select
 
-from app.models import Project, User
+from app.models import Project, Task, User
 from app.security import hash_password
 
 
@@ -58,6 +60,80 @@ def test_signed_in_user_can_view_own_project(client):
     assert "detail-owner&#39;s project" in response.text
     assert "A project description" in response.text
     assert ">Back to dashboard</a>" in response.text
+
+
+def test_project_owner_can_see_project_tasks(client):
+    project_id = _create_user_and_project(client, "task-list-owner", "task-list@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.append(
+            Task(
+                title="Review design",
+                status="in_progress",
+                priority="high",
+                due_date=date(2026, 12, 20),
+            )
+        )
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "task-list-owner", "task-list@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "Review design" in response.text
+    assert "Status: In Progress" in response.text
+    assert "Priority: High" in response.text
+    assert "Due: Dec 20, 2026" in response.text
+
+
+def test_project_without_tasks_displays_empty_state(client):
+    project_id = _create_user_and_project(client, "empty-owner", "empty@example.com")
+    _create_and_sign_in_user(client, "empty-owner", "empty@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "No tasks yet. Create a task to get started." in response.text
+
+
+def test_tasks_from_another_users_project_are_not_shown(client):
+    own_project_id = _create_user_and_project(client, "own-user", "own-user@example.com")
+    other_project_id = _create_user_and_project(
+        client, "other-user", "other-user@example.com"
+    )
+    database = client.app.state.testing_session_local()
+    try:
+        other_project = database.get(Project, other_project_id)
+        other_project.tasks.append(Task(title="Another user's private task"))
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "own-user", "own-user@example.com")
+
+    response = client.get(f"/projects/{own_project_id}")
+
+    assert response.status_code == 200
+    assert "Another user&#39;s private task" not in response.text
+
+
+def test_user_cannot_view_another_users_project_or_its_tasks(client):
+    project_id = _create_user_and_project(client, "secret-user", "secret@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.append(Task(title="Secret task"))
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "not-secret-user", "not-secret@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 404
+    assert "Secret task" not in response.text
 
 
 def test_user_cannot_view_another_users_project(client):

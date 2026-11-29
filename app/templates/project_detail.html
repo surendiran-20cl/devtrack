@@ -36,6 +36,27 @@
         <form class="delete-project-form" action="{{ url_for('project_delete', project_id=project.id) }}" method="post" onsubmit="return confirm('Delete this project? This action cannot be undone.');">
           <button class="delete-button" type="submit">Delete project</button>
         </form>
+        <section class="task-list-section" aria-labelledby="task-list-heading">
+          <h2 id="task-list-heading">Tasks</h2>
+          {% if tasks %}
+            <ul class="task-list">
+              {% for task in tasks %}
+                <li class="task-item">
+                  <h3>{{ task.title }}</h3>
+                  <p>Status: {{ task.status.replace("_", " ")|title }}</p>
+                  <p>Priority: {{ task.priority|title }}</p>
+                  {% if task.due_date %}
+                    <p>Due: {{ task.due_date.strftime("%b %d, %Y") }}</p>
+                  {% else %}
+                    <p>No due date</p>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="task-empty-state">No tasks yet. Create a task to get started.</p>
+          {% endif %}
+        </section>
       </article>
     </main>
 

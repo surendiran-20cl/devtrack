@@ -273,10 +273,14 @@ def project_detail(
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    tasks = database.scalars(
+        select(Task).where(Task.project_id == project.id).order_by(Task.id)
+    ).all()
+
     return templates.TemplateResponse(
         request=request,
         name="project_detail.html",
-        context={"request": request, "project": project},
+        context={"request": request, "project": project, "tasks": tasks},
     )
 
 
