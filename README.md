@@ -32,13 +32,9 @@ Keep the same secret while you want existing browser sessions to remain valid. F
 
 ## Initialize the local database
 
-The SQLite file `devtrack.db` is stored in the project root and ignored by Git. The app does not create database tables automatically. On first setup, create the current `users` table with:
+The SQLite file `devtrack.db` is stored in the project root and ignored by Git. When the app starts, it creates any missing tables for the models in `app/models.py`. Existing tables and data are left in place; this setup does not alter existing table schemas. A migration system has not been added yet.
 
-```powershell
-python -c "from app.database import Base, engine; from app.models import User; Base.metadata.create_all(bind=engine)"
-```
-
-This creates missing tables for the models imported by the command. A migration system has not been added yet.
+Start the app as described below to initialize the database.
 
 ## Start the app
 

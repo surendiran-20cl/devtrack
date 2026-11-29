@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -10,13 +11,19 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import Base, engine, get_db
 from app.dependencies import get_current_user
 from app.models import Project, User
 from app.security import hash_password, verify_password
 
+from dotenv import load_dotenv
+
 
 APP_DIR = Path(__file__).resolve().parent
+
+# Load .env from the project root (one level above the app directory).
+load_dotenv(APP_DIR.parent / ".env")
+
 SESSION_SECRET = os.environ.get("DEVTRACK_SESSION_SECRET")
 if not SESSION_SECRET:
     raise RuntimeError(
@@ -29,7 +36,14 @@ SESSION_COOKIE_SECURE = os.environ.get("DEVTRACK_SESSION_HTTPS_ONLY", "").lower(
     "yes",
 }
 
-app = FastAPI(title="DevTrack")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Create missing database tables when the local app starts."""
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(title="DevTrack", lifespan=lifespan)
 app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET,

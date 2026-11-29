@@ -12,13 +12,15 @@ if not os.environ.get("DEVTRACK_SESSION_SECRET"):
         "devtrack-test-only-session-secret-do-not-use-in-production"
     )
 
+from app import main
 from app.database import Base, get_db
-from app.main import app
 from app.models import User
+
+app = main.app
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
     test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -29,8 +31,9 @@ def client():
         autocommit=False,
         autoflush=False,
     )
-    Base.metadata.create_all(bind=test_engine)
+    monkeypatch.setattr(main, "engine", test_engine)
     app.state.testing_session_local = TestingSessionLocal
+    app.state.testing_engine = test_engine
 
     def override_get_db():
         database = TestingSessionLocal()
@@ -48,6 +51,7 @@ def client():
         Base.metadata.drop_all(bind=test_engine)
         test_engine.dispose()
         del app.state.testing_session_local
+        del app.state.testing_engine
 
 
 @pytest.fixture
