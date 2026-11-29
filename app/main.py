@@ -253,6 +253,125 @@ async def create_task(
     return RedirectResponse(url=f"/projects/{project.id}", status_code=303)
 
 
+@app.get(
+    "/projects/{project_id}/tasks/{task_id}/edit",
+    name="task_edit",
+)
+def task_edit_page(
+    project_id: int,
+    task_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Display an edit form for a task in the signed-in user's project."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    task = database.scalar(
+        select(Task)
+        .join(Project, Task.project_id == Project.id)
+        .where(
+            Task.id == task_id,
+            Task.project_id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="task_edit.html",
+        context={
+            "request": request,
+            "project": task.project,
+            "task": task,
+            "error": None,
+            "title": task.title,
+            "description": task.description or "",
+            "status": task.status,
+            "priority": task.priority,
+            "due_date": task.due_date.isoformat() if task.due_date else "",
+        },
+    )
+
+
+@app.post(
+    "/projects/{project_id}/tasks/{task_id}/edit",
+    name="task_edit_submit",
+)
+async def update_task(
+    project_id: int,
+    task_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Update a task only when its project belongs to the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    task = database.scalar(
+        select(Task)
+        .join(Project, Task.project_id == Project.id)
+        .where(
+            Task.id == task_id,
+            Task.project_id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    form_data = await request.form()
+    title = str(form_data.get("title", "")).strip()
+    description = str(form_data.get("description", "")).strip() or None
+    status = str(form_data.get("status", "todo")).strip()
+    priority = str(form_data.get("priority", "medium")).strip()
+    due_date_value = str(form_data.get("due_date", "")).strip()
+
+    error = None
+    due_date = None
+    if not title:
+        error = "Please enter a task title."
+    elif status not in {"todo", "in_progress", "completed"}:
+        error = "Please choose a valid task status."
+    elif priority not in {"low", "medium", "high"}:
+        error = "Please choose a valid task priority."
+    elif due_date_value:
+        try:
+            due_date = date.fromisoformat(due_date_value)
+        except ValueError:
+            error = "Please enter a valid due date."
+
+    if error:
+        return templates.TemplateResponse(
+            request=request,
+            name="task_edit.html",
+            context={
+                "request": request,
+                "project": task.project,
+                "task": task,
+                "error": error,
+                "title": title,
+                "description": description or "",
+                "status": status,
+                "priority": priority,
+                "due_date": due_date_value,
+            },
+            status_code=400,
+        )
+
+    task.title = title
+    task.description = description
+    task.status = status
+    task.priority = priority
+    task.due_date = due_date
+    database.commit()
+    return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
+
+
 @app.get("/projects/{project_id}", name="project_detail")
 def project_detail(
     project_id: int,
