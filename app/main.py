@@ -56,12 +56,15 @@ templates = Jinja2Templates(directory=APP_DIR / "templates")
 
 
 @app.get("/", name="home")
-def home(request: Request):
+def home(
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+):
     """Render the public DevTrack homepage."""
     return templates.TemplateResponse(
         request=request,
         name="home.html",
-        context={"request": request},
+        context={"request": request, "current_user": current_user},
     )
 
 
@@ -396,7 +399,7 @@ async def verify_login(request: Request, database: Session = Depends(get_db)):
 
     request.session.clear()
     request.session["user_id"] = user.id
-    return RedirectResponse(url="/login?verified=true", status_code=303)
+    return RedirectResponse(url="/dashboard", status_code=303)
 
 
 @app.post("/logout", name="logout")
