@@ -1,6 +1,6 @@
 # DevTrack
 
-DevTrack is a personal project management web application built with FastAPI, SQLAlchemy, SQLite, Jinja2, and HTML/CSS. Users can register, sign in, and manage their own projects.
+DevTrack is a personal project and task management web application built with FastAPI, SQLAlchemy, SQLite, Jinja2, and HTML/CSS. Users can register, sign in, and manage their own projects and the tasks in those projects.
 
 ## Current features
 
@@ -9,9 +9,12 @@ DevTrack is a personal project management web application built with FastAPI, SQ
 - Logout clears the session using `POST /logout`.
 - The protected dashboard lists the signed-in user's projects and provides an empty state when there are none.
 - Users can create, view, edit, and delete their own projects. Project lookups and changes check ownership; another user's project returns a not-found response.
+- Users can create, view, edit, and delete tasks from their project detail page. Each task belongs to one project and has a required title, optional description, status (`todo`, `in_progress`, or `completed`), priority (`low`, `medium`, or `high`), and optional calendar due date.
+- Task lists show the title, status, priority, and due date, with an empty state for projects without tasks. New tasks default to `todo` status and `medium` priority.
+- Task pages and actions require sign-in and verify ownership through the parent project. A task ID by itself does not grant access; another user's project or tasks return a not-found response. Task forms validate required titles, status, priority, and due dates on the server.
 - Homepage navigation shows Register and Log in when signed out, and Dashboard and Log out when signed in.
 
-Task management, project due dates, task-based progress, and dashboard task totals are not implemented yet.
+Project due dates, task-based project progress, and dashboard task totals are not implemented.
 
 ## Install and configure
 
@@ -45,7 +48,7 @@ A shell environment variable takes precedence over the `.env` value. Keep the sa
 
 ## Initialize the local database
 
-The SQLite file `devtrack.db` is stored in the project root and ignored by Git. At startup, the app creates any missing tables for the models in `app/models.py`. Existing tables and data are left in place; this does not update existing table schemas. A migration system has not been added yet.
+The SQLite file `devtrack.db` is stored in the project root and ignored by Git. At startup, the app creates any missing tables for the models in `app/models.py`, including the tasks table. Existing tables and data are left in place; this does not update existing table schemas. A migration system has not been added yet.
 
 Start the app as described below to initialize the database.
 
@@ -57,7 +60,7 @@ With the virtual environment active and `DEVTRACK_SESSION_SECRET` configured in 
 python -m uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000>. Registration is at `/register`, login is at `/login`, and signed-in users can manage projects from `/dashboard`.
+Open <http://127.0.0.1:8000>. Register at `/register` and sign in at `/login`. The dashboard at `/dashboard` links to your projects. Open a project to create, view, edit, and delete its tasks; task actions are available only to the owner of that project.
 
 ## Run tests
 
@@ -85,6 +88,8 @@ devtrack/
 |       |-- project_create.html
 |       |-- project_detail.html
 |       |-- project_edit.html
+|       |-- task_create.html
+|       |-- task_edit.html
 |       `-- register.html
 |-- tests/
 |-- requirements.txt
