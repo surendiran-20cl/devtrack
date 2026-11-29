@@ -140,7 +140,8 @@ h1 span { color: var(--green); }
 .form-field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
 .form-field input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd8ce; border-radius: 7px; color: var(--ink); font: inherit; }
 .form-field textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd8ce; border-radius: 7px; color: var(--ink); font: inherit; resize: vertical; }
-.form-field input:focus-visible, .form-field textarea:focus-visible, .register-button:focus-visible { outline: 3px solid #d18143; outline-offset: 3px; }
+.form-field select { width: 100%; max-width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd8ce; border-radius: 7px; background-color: #fff; color: var(--ink); font: inherit; }
+.form-field input:focus-visible, .form-field textarea:focus-visible, .form-field select:focus-visible, .register-button:focus-visible { outline: 3px solid #d18143; outline-offset: 3px; }
 .register-button { width: 100%; min-height: 46px; margin-top: 4px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .register-button:hover { background: var(--green-dark); }
 .form-message { margin: 0 0 20px; padding: 11px 13px; border-radius: 7px; font-size: 13px; line-height: 1.5; }
@@ -151,6 +152,12 @@ h1 span { color: var(--green); }
 .project-item h3 { margin-bottom: 6px; font-size: 17px; }
 .project-item p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .project-description { color: var(--muted); font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
+.project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 16px; }
+.project-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.project-danger-zone { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.project-danger-zone .delete-project-form { margin: 0; }
+.project-danger-zone .delete-button { border: 1px solid #e8c4bd; background: #fff0ed; color: #8c3024; }
+.project-danger-zone .delete-button:hover { background: #fbe2dd; }
 .task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; }
 .task-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .delete-task-form { margin: 0; }
