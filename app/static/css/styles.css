@@ -146,6 +146,7 @@ h1 span { color: var(--green); }
 .project-item { padding: 16px 0; border-top: 1px solid var(--line); }
 .project-item h3 { margin-bottom: 6px; font-size: 17px; }
 .project-item p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.project-description { color: var(--muted); font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
 
 @media (max-width: 760px) {
   .hero { min-height: auto; grid-template-columns: 1fr; gap: 48px; padding: 65px 0 70px; }

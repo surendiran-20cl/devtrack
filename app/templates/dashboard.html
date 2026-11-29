@@ -33,7 +33,7 @@
           <ul class="project-list">
             {% for project in projects %}
               <li class="project-item">
-                <h3>{{ project.name }}</h3>
+                <h3><a href="{{ url_for('project_detail', project_id=project.id) }}">{{ project.name }}</a></h3>
                 {% if project.description %}
                   <p>{{ project.description }}</p>
                 {% endif %}

@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -125,6 +125,33 @@ async def create_project(
     database.add(project)
     database.commit()
     return RedirectResponse(url="/dashboard", status_code=303)
+
+
+@app.get("/projects/{project_id}", name="project_detail")
+def project_detail(
+    project_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Show a project only when it belongs to the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    project = database.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="project_detail.html",
+        context={"request": request, "project": project},
+    )
 
 
 @app.get("/register", name="register")

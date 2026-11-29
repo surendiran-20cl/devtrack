@@ -1,3 +1,5 @@
+from sqlalchemy import select
+
 from app.main import app
 from app.models import Project, User
 from app.security import hash_password
@@ -70,6 +72,15 @@ def test_dashboard_displays_only_signed_in_users_projects(client):
     assert "My website" in response.text
     assert "Refresh the public site" in response.text
     assert "Someone else's project" not in response.text
+    database = app.state.testing_session_local()
+    try:
+        project = database.scalar(
+            select(Project).where(Project.name == "My website")
+        )
+        assert project is not None
+        assert f"/projects/{project.id}" in response.text
+    finally:
+        database.close()
 
 
 def test_dashboard_shows_empty_state_when_user_has_no_projects(client):
