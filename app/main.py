@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.database import Base, engine, get_db
 from app.dependencies import get_current_user
-from app.models import Project, User
+from app.models import Project, Task, User
 from app.security import hash_password, verify_password
 
 from dotenv import load_dotenv
@@ -142,6 +143,114 @@ async def create_project(
     database.add(project)
     database.commit()
     return RedirectResponse(url="/dashboard", status_code=303)
+
+
+@app.get("/projects/{project_id}/tasks/new", name="task_create")
+def task_create_page(
+    project_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Display a task form for a project owned by the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    project = database.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="task_create.html",
+        context={
+            "request": request,
+            "project": project,
+            "error": None,
+            "title": "",
+            "description": "",
+            "status": "todo",
+            "priority": "medium",
+            "due_date": "",
+        },
+    )
+
+
+@app.post("/projects/{project_id}/tasks/new", name="task_create_submit")
+async def create_task(
+    project_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Create a task only inside a project owned by the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    project = database.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    form_data = await request.form()
+    title = str(form_data.get("title", "")).strip()
+    description = str(form_data.get("description", "")).strip() or None
+    status = str(form_data.get("status", "todo")).strip()
+    priority = str(form_data.get("priority", "medium")).strip()
+    due_date_value = str(form_data.get("due_date", "")).strip()
+
+    error = None
+    due_date = None
+    if not title:
+        error = "Please enter a task title."
+    elif status not in {"todo", "in_progress", "completed"}:
+        error = "Please choose a valid task status."
+    elif priority not in {"low", "medium", "high"}:
+        error = "Please choose a valid task priority."
+    elif due_date_value:
+        try:
+            due_date = date.fromisoformat(due_date_value)
+        except ValueError:
+            error = "Please enter a valid due date."
+
+    if error:
+        return templates.TemplateResponse(
+            request=request,
+            name="task_create.html",
+            context={
+                "request": request,
+                "project": project,
+                "error": error,
+                "title": title,
+                "description": description or "",
+                "status": status,
+                "priority": priority,
+                "due_date": due_date_value,
+            },
+            status_code=400,
+        )
+
+    database.add(
+        Task(
+            title=title,
+            description=description,
+            status=status,
+            priority=priority,
+            due_date=due_date,
+            project=project,
+        )
+    )
+    database.commit()
+    return RedirectResponse(url=f"/projects/{project.id}", status_code=303)
 
 
 @app.get("/projects/{project_id}", name="project_detail")
