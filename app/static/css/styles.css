@@ -170,6 +170,8 @@ h1 span { color: var(--green); }
 .delete-button:focus-visible { outline: 3px solid #d18143; outline-offset: 3px; }
 
 @media (max-width: 760px) {
+  .site-header { height: auto; min-height: 84px; flex-wrap: wrap; gap: 10px 20px; padding-block: 14px; }
+  .site-header nav { flex-wrap: wrap; justify-content: flex-end; gap: 10px 16px; }
   .hero { min-height: auto; grid-template-columns: 1fr; gap: 48px; padding: 65px 0 70px; }
   .hero-copy { max-width: 600px; }
   .preview-card { justify-self: center; }
@@ -179,8 +181,8 @@ h1 span { color: var(--green); }
 
 @media (max-width: 480px) {
   .site-header, .site-footer, .hero { width: calc(100% - 36px); }
-  .site-header { height: 70px; }
-  .nav-link { font-size: 12px; }
+  .site-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .site-header nav { width: 100%; justify-content: flex-start; gap: 10px 16px; }
   .hero { padding-top: 54px; }
   .hero-description { font-size: 15px; }
   .preview-card { padding: 22px; }
