@@ -154,6 +154,83 @@ def project_detail(
     )
 
 
+@app.get("/projects/{project_id}/edit", name="project_edit")
+def project_edit_page(
+    project_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Display the edit form for a project owned by the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    project = database.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="project_edit.html",
+        context={
+            "request": request,
+            "project": project,
+            "error": None,
+            "name": project.name,
+            "description": project.description or "",
+        },
+    )
+
+
+@app.post("/projects/{project_id}/edit", name="project_edit_submit")
+async def update_project(
+    project_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Update a project owned by the signed-in user."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    project = database.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    form_data = await request.form()
+    name = str(form_data.get("name", "")).strip()
+    description = str(form_data.get("description", "")).strip() or None
+
+    if not name:
+        return templates.TemplateResponse(
+            request=request,
+            name="project_edit.html",
+            context={
+                "request": request,
+                "project": project,
+                "error": "Please enter a project name.",
+                "name": name,
+                "description": description or "",
+            },
+            status_code=400,
+        )
+
+    project.name = name
+    project.description = description
+    database.commit()
+    return RedirectResponse(url=f"/projects/{project.id}", status_code=303)
+
+
 @app.get("/register", name="register")
 def register_page(request: Request, registered: bool = False):
     """Display the user registration form."""

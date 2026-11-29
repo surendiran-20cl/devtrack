@@ -25,6 +25,8 @@
         {% if project.description %}
           <p class="project-description">{{ project.description }}</p>
         {% endif %}
+        <a class="text-link" href="{{ url_for('project_edit', project_id=project.id) }}">Edit project</a>
+        <br>
         <a class="text-link" href="{{ url_for('dashboard') }}">Back to dashboard</a>
       </article>
     </main>
