@@ -38,11 +38,11 @@ def test_login_verifies_correct_credentials(client):
     response = client.post(
         "/login",
         data={"username": "testuser", "password": "correct-password"},
-        follow_redirects=True,
+        follow_redirects=False,
     )
 
-    assert response.status_code == 200
-    assert "Credentials verified." in response.text
+    assert response.status_code == 303
+    assert response.headers["location"] == "/dashboard"
     assert "Username or password is incorrect." not in response.text
     assert "session" in client.cookies
 
