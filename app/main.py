@@ -504,6 +504,37 @@ def delete_project(
     return RedirectResponse(url="/dashboard", status_code=303)
 
 
+@app.post(
+    "/projects/{project_id}/tasks/{task_id}/delete",
+    name="task_delete",
+)
+def delete_task(
+    project_id: int,
+    task_id: int,
+    current_user: User | None = Depends(get_current_user),
+    database: Session = Depends(get_db),
+):
+    """Delete a task only when it belongs to the signed-in user's project."""
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    task = database.scalar(
+        select(Task)
+        .join(Project, Task.project_id == Project.id)
+        .where(
+            Task.id == task_id,
+            Task.project_id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    database.delete(task)
+    database.commit()
+    return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
+
+
 @app.get("/register", name="register")
 def register_page(request: Request, registered: bool = False):
     """Display the user registration form."""
