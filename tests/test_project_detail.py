@@ -42,7 +42,7 @@ def _create_and_sign_in_user(client, username: str, email: str) -> None:
     finally:
         database.close()
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": username, "password": "test-password"},
         follow_redirects=False,
@@ -105,8 +105,32 @@ def test_project_without_tasks_displays_empty_state(client):
     assert "No deadline set" in response.text
     assert "No tasks yet. Create a task to get started." in response.text
     assert "0 of 0 tasks completed" in response.text
+    assert "0 pending tasks" in response.text
     assert "0% complete" in response.text
     assert 'style="width: 0%;"' in response.text
+
+
+def test_project_detail_counts_todo_and_in_progress_tasks_as_pending(client):
+    project_id = _create_user_and_project(client, "pending-owner", "pending@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.extend(
+            [
+                Task(title="Not started", status="todo"),
+                Task(title="In progress", status="in_progress"),
+                Task(title="Finished", status="completed"),
+            ]
+        )
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "pending-owner", "pending@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "2 pending tasks" in response.text
 
 
 def test_overdue_task_displays_overdue_label(client):

@@ -18,6 +18,7 @@
         <a class="nav-link" href="{{ url_for('project_create') }}">Create project</a>
         <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
         <form class="nav-logout-form" action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="nav-link nav-button" type="submit">Log out</button>
         </form>
       </nav>
@@ -40,6 +41,12 @@
                 <h3><a href="{{ url_for('project_detail', project_id=project.id) }}">{{ project.name }}</a></h3>
                 {% if project.description %}
                   <p>{{ project.description }}</p>
+                {% endif %}
+                <p>{{ project_progress[project.id]|round|int }}% complete</p>
+                {% if project.due_date %}
+                  <p>Deadline: {{ project.due_date.strftime("%b %d, %Y") }}</p>
+                {% else %}
+                  <p>No deadline set</p>
                 {% endif %}
               </li>
             {% endfor %}

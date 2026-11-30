@@ -7,14 +7,15 @@ DevTrack is a personal project and task management web application built with Fa
 - User registration with unique usernames and email addresses. Passwords are stored as Argon2 hashes.
 - Login uses a signed-cookie session. Successful login redirects to `/dashboard`; invalid credentials show a generic error on the login page.
 - Logout clears the session using `POST /logout`.
-- The protected dashboard lists the signed-in user's projects and provides an empty state when there are none.
+- The protected dashboard lists only the signed-in user's projects, shows each project's task-based progress and optional deadline, and provides an empty state when there are no projects.
 - Users can create, view, edit, and delete their own projects. Project lookups and changes check ownership; another user's project returns a not-found response.
 - Users can create, view, edit, and delete tasks from their project detail page. Each task belongs to one project and has a required title, optional description, status (`todo`, `in_progress`, or `completed`), priority (`low`, `medium`, or `high`), and optional calendar due date.
+- Project detail pages show task-based progress, completed and pending task counts, the optional project deadline, and an empty state when there are no tasks. Tasks past their due date are marked overdue unless completed.
 - Task lists show the title, status, priority, and due date, with an empty state for projects without tasks. New tasks default to `todo` status and `medium` priority.
 - Task pages and actions require sign-in and verify ownership through the parent project. A task ID by itself does not grant access; another user's project or tasks return a not-found response. Task forms validate required titles, status, priority, and due dates on the server.
 - Homepage navigation shows Register and Log in when signed out, and Dashboard and Log out when signed in.
 
-Project due dates, task-based project progress, and dashboard task totals are not implemented.
+Task totals across all projects are not shown on the dashboard.
 
 ## Install and configure
 
@@ -48,7 +49,7 @@ A shell environment variable takes precedence over the `.env` value. Keep the sa
 
 ## Initialize the local database
 
-The SQLite file `devtrack.db` is stored in the project root and ignored by Git. At startup, the app creates any missing tables for the models in `app/models.py`, including the tasks table. Existing tables and data are left in place; this does not update existing table schemas. A migration system has not been added yet.
+The SQLite file `devtrack.db` is stored in the project root and ignored by Git. At startup, the app creates any missing tables for the models in `app/models.py`, including the tasks table. For an older database without the project `due_date` column, startup adds that column while preserving existing data. There is no general migration system yet, so future schema changes will need a deliberate migration.
 
 Start the app as described below to initialize the database.
 

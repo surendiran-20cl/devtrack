@@ -1,4 +1,5 @@
 import os
+import secrets
 from datetime import date
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import Base, engine, get_db, migrate_project_due_date
 from app.dependencies import get_current_user
@@ -54,7 +55,34 @@ app.add_middleware(
     https_only=SESSION_COOKIE_SECURE,
 )
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
-templates = Jinja2Templates(directory=APP_DIR / "templates")
+
+
+def csrf_template_context(request: Request) -> dict[str, str]:
+    """Make a per-session CSRF token available to every rendered form."""
+    csrf_token = request.session.get("csrf_token")
+    if not isinstance(csrf_token, str):
+        csrf_token = secrets.token_urlsafe(32)
+        request.session["csrf_token"] = csrf_token
+    return {"csrf_token": csrf_token}
+
+
+templates = Jinja2Templates(
+    directory=APP_DIR / "templates",
+    context_processors=[csrf_template_context],
+)
+
+
+async def validate_csrf_token(request: Request) -> None:
+    """Reject a form submission without the token stored in this session."""
+    form_data = await request.form()
+    submitted_token = form_data.get("csrf_token")
+    expected_token = request.session.get("csrf_token")
+    if (
+        not isinstance(submitted_token, str)
+        or not isinstance(expected_token, str)
+        or not secrets.compare_digest(submitted_token, expected_token)
+    ):
+        raise HTTPException(status_code=403, detail="Invalid CSRF token")
 
 
 @app.get("/", name="home")
@@ -82,9 +110,20 @@ def dashboard(
 
     projects = database.scalars(
         select(Project)
+        .options(selectinload(Project.tasks))
         .where(Project.owner_id == current_user.id)
         .order_by(Project.id)
     ).all()
+    project_progress = {
+        project.id: (
+            sum(1 for task in project.tasks if task.status == "completed")
+            / len(project.tasks)
+            * 100
+            if project.tasks
+            else 0
+        )
+        for project in projects
+    }
 
     return templates.TemplateResponse(
         request=request,
@@ -93,6 +132,7 @@ def dashboard(
             "request": request,
             "username": current_user.username,
             "projects": projects,
+            "project_progress": project_progress,
         },
     )
 
@@ -129,6 +169,7 @@ async def create_project(
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
 
+    await validate_csrf_token(request)
     form_data = await request.form()
     name = str(form_data.get("name", "")).strip()
     description = str(form_data.get("description", "")).strip() or None
@@ -225,6 +266,7 @@ async def create_task(
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    await validate_csrf_token(request)
     form_data = await request.form()
     title = str(form_data.get("title", "")).strip()
     description = str(form_data.get("description", "")).strip() or None
@@ -348,6 +390,7 @@ async def update_task(
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    await validate_csrf_token(request)
     form_data = await request.form()
     title = str(form_data.get("title", "")).strip()
     description = str(form_data.get("description", "")).strip() or None
@@ -421,6 +464,9 @@ def project_detail(
     ).all()
     total_tasks = len(tasks)
     completed_tasks = sum(1 for task in tasks if task.status == "completed")
+    pending_tasks = sum(
+        1 for task in tasks if task.status in {"todo", "in_progress"}
+    )
     progress_percentage = (
         completed_tasks / total_tasks * 100 if total_tasks else 0
     )
@@ -434,6 +480,7 @@ def project_detail(
             "tasks": tasks,
             "total_tasks": total_tasks,
             "completed_tasks": completed_tasks,
+            "pending_tasks": pending_tasks,
             "progress_percentage": progress_percentage,
             "today": date.today(),
         },
@@ -494,6 +541,7 @@ async def update_project(
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    await validate_csrf_token(request)
     form_data = await request.form()
     name = str(form_data.get("name", "")).strip()
     description = str(form_data.get("description", "")).strip() or None
@@ -532,8 +580,9 @@ async def update_project(
 
 
 @app.post("/projects/{project_id}/delete", name="project_delete")
-def delete_project(
+async def delete_project(
     project_id: int,
+    request: Request,
     current_user: User | None = Depends(get_current_user),
     database: Session = Depends(get_db),
 ):
@@ -550,6 +599,7 @@ def delete_project(
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    await validate_csrf_token(request)
     database.delete(project)
     database.commit()
     return RedirectResponse(url="/dashboard", status_code=303)
@@ -559,9 +609,10 @@ def delete_project(
     "/projects/{project_id}/tasks/{task_id}/delete",
     name="task_delete",
 )
-def delete_task(
+async def delete_task(
     project_id: int,
     task_id: int,
+    request: Request,
     current_user: User | None = Depends(get_current_user),
     database: Session = Depends(get_db),
 ):
@@ -581,6 +632,7 @@ def delete_task(
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    await validate_csrf_token(request)
     database.delete(task)
     database.commit()
     return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
@@ -605,6 +657,7 @@ def register_page(request: Request, registered: bool = False):
 @app.post("/register", name="register_submit")
 async def register_user(request: Request, database: Session = Depends(get_db)):
     """Validate and save a new user with a hashed password."""
+    await validate_csrf_token(request)
     form_data = await request.form()
     username = str(form_data.get("username", "")).strip()
     email = str(form_data.get("email", "")).strip()
@@ -692,6 +745,7 @@ def login_page(request: Request, verified: bool = False):
 @app.post("/login", name="login_submit")
 async def verify_login(request: Request, database: Session = Depends(get_db)):
     """Verify submitted credentials without creating a login session."""
+    await validate_csrf_token(request)
     form_data = await request.form()
     username = str(form_data.get("username", "")).strip()
     password = str(form_data.get("password", ""))
@@ -713,11 +767,13 @@ async def verify_login(request: Request, database: Session = Depends(get_db)):
 
     request.session.clear()
     request.session["user_id"] = user.id
+    request.session["csrf_token"] = secrets.token_urlsafe(32)
     return RedirectResponse(url="/dashboard", status_code=303)
 
 
 @app.post("/logout", name="logout")
-def logout(request: Request):
+async def logout(request: Request):
     """Clear the current signed-cookie session."""
+    await validate_csrf_token(request)
     request.session.clear()
     return RedirectResponse(url="/login", status_code=303)

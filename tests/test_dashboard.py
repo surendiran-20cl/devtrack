@@ -1,7 +1,9 @@
+from datetime import date
+
 from sqlalchemy import select
 
 from app.main import app
-from app.models import Project, User
+from app.models import Project, Task, User
 from app.security import hash_password
 
 
@@ -26,7 +28,7 @@ def test_dashboard_displays_signed_in_users_username(client):
     finally:
         database.close()
 
-    login_response = client.post(
+    login_response = client.post_with_csrf(
         "/login",
         data={"username": "dashboard-user", "password": "test-password"},
         follow_redirects=False,
@@ -60,7 +62,7 @@ def test_dashboard_displays_only_signed_in_users_projects(client):
     finally:
         database.close()
 
-    login_response = client.post(
+    login_response = client.post_with_csrf(
         "/login",
         data={"username": "dashboard-owner", "password": "test-password"},
         follow_redirects=False,
@@ -97,7 +99,7 @@ def test_dashboard_shows_empty_state_when_user_has_no_projects(client):
     finally:
         database.close()
 
-    client.post(
+    client.post_with_csrf(
         "/login",
         data={"username": "new-dashboard-user", "password": "test-password"},
         follow_redirects=False,
@@ -106,3 +108,62 @@ def test_dashboard_shows_empty_state_when_user_has_no_projects(client):
 
     assert response.status_code == 200
     assert "You don't have any projects yet." in response.text
+
+
+def test_dashboard_shows_project_progress_and_deadline(client):
+    database = app.state.testing_session_local()
+    try:
+        user = User(
+            username="progress-dashboard-user",
+            email="progress-dashboard@example.com",
+            hashed_password=hash_password("test-password"),
+        )
+        project = Project(
+            name="Dashboard progress project",
+            due_date=date(2026, 12, 31),
+            owner=user,
+            tasks=[
+                Task(title="Finished task", status="completed"),
+                Task(title="Unfinished task", status="in_progress"),
+            ],
+        )
+        database.add(project)
+        database.commit()
+    finally:
+        database.close()
+
+    client.post_with_csrf(
+        "/login",
+        data={"username": "progress-dashboard-user", "password": "test-password"},
+        follow_redirects=False,
+    )
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert "50% complete" in response.text
+    assert "Deadline: Dec 31, 2026" in response.text
+
+
+def test_dashboard_shows_zero_progress_and_no_deadline_for_empty_project(client):
+    database = app.state.testing_session_local()
+    try:
+        user = User(
+            username="empty-progress-user",
+            email="empty-progress@example.com",
+            hashed_password=hash_password("test-password"),
+        )
+        database.add(Project(name="Empty dashboard project", owner=user))
+        database.commit()
+    finally:
+        database.close()
+
+    client.post_with_csrf(
+        "/login",
+        data={"username": "empty-progress-user", "password": "test-password"},
+        follow_redirects=False,
+    )
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert "0% complete" in response.text
+    assert "No deadline set" in response.text
