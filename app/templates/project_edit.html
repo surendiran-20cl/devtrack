@@ -41,6 +41,10 @@
             <label for="description">Description (optional)</label>
             <textarea id="description" name="description" rows="4">{{ description }}</textarea>
           </div>
+          <div class="form-field">
+            <label for="due_date">Due date (optional)</label>
+            <input id="due_date" name="due_date" type="date" value="{{ due_date }}">
+          </div>
           <button class="register-button" type="submit">Save changes</button>
         </form>
       </section>

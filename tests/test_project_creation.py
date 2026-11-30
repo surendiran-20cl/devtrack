@@ -1,3 +1,5 @@
+from datetime import date
+
 from sqlalchemy import select
 
 from app import main
@@ -41,6 +43,7 @@ def test_signed_in_user_can_create_project(client):
         data={
             "name": "Website refresh",
             "description": "Update the public site",
+            "due_date": "2026-12-15",
             "owner_id": "9999",
         },
         follow_redirects=False,
@@ -55,7 +58,49 @@ def test_signed_in_user_can_create_project(client):
         )
         assert project is not None
         assert project.description == "Update the public site"
+        assert project.due_date == date(2026, 12, 15)
         assert project.owner_id == user.id
+    finally:
+        database.close()
+
+
+def test_project_can_be_created_without_a_due_date(client):
+    user = _create_and_sign_in_user(client, "no-deadline-user", "no-deadline@example.com")
+
+    response = client.post(
+        "/projects/new",
+        data={"name": "Flexible project", "due_date": ""},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.scalar(
+            select(Project).where(Project.name == "Flexible project")
+        )
+        assert project is not None
+        assert project.due_date is None
+        assert project.owner_id == user.id
+    finally:
+        database.close()
+
+
+def test_invalid_project_due_date_is_rejected(client):
+    _create_and_sign_in_user(client, "invalid-date-user", "invalid-date@example.com")
+
+    response = client.post(
+        "/projects/new",
+        data={"name": "Invalid deadline", "due_date": "not-a-date"},
+    )
+
+    assert response.status_code == 400
+    assert "Please enter a valid due date." in response.text
+    database = client.app.state.testing_session_local()
+    try:
+        assert database.scalar(
+            select(Project).where(Project.name == "Invalid deadline")
+        ) is None
     finally:
         database.close()
 

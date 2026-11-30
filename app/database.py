@@ -1,7 +1,7 @@
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import URL, create_engine
+from sqlalchemy import Engine, URL, create_engine, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -24,6 +24,20 @@ SessionLocal = sessionmaker(
 
 class Base(DeclarativeBase):
     """Base class for future SQLAlchemy models."""
+
+
+def migrate_project_due_date(database_engine: Engine) -> None:
+    """Add the optional project due date column to an existing SQLite table."""
+    project_columns = {
+        column["name"] for column in inspect(database_engine).get_columns("projects")
+    }
+    if "due_date" in project_columns:
+        return
+
+    with database_engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE projects ADD COLUMN due_date DATE NULL"
+        )
 
 
 def get_db() -> Generator[Session, None, None]:

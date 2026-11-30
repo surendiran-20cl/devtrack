@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import Base, engine, get_db
+from app.database import Base, engine, get_db, migrate_project_due_date
 from app.dependencies import get_current_user
 from app.models import Project, Task, User
 from app.security import hash_password, verify_password
@@ -41,6 +41,7 @@ SESSION_COOKIE_SECURE = os.environ.get("DEVTRACK_SESSION_HTTPS_ONLY", "").lower(
 async def lifespan(_: FastAPI):
     """Create missing database tables when the local app starts."""
     Base.metadata.create_all(bind=engine)
+    migrate_project_due_date(engine)
     yield
 
 
@@ -108,7 +109,13 @@ def project_create_page(
     return templates.TemplateResponse(
         request=request,
         name="project_create.html",
-        context={"request": request, "error": None, "name": "", "description": ""},
+        context={
+            "request": request,
+            "error": None,
+            "name": "",
+            "description": "",
+            "due_date": "",
+        },
     )
 
 
@@ -125,21 +132,38 @@ async def create_project(
     form_data = await request.form()
     name = str(form_data.get("name", "")).strip()
     description = str(form_data.get("description", "")).strip() or None
+    due_date_value = str(form_data.get("due_date", "")).strip()
+    due_date = None
+    error = None
 
     if not name:
+        error = "Please enter a project name."
+    elif due_date_value:
+        try:
+            due_date = date.fromisoformat(due_date_value)
+        except ValueError:
+            error = "Please enter a valid due date."
+
+    if error:
         return templates.TemplateResponse(
             request=request,
             name="project_create.html",
             context={
                 "request": request,
-                "error": "Please enter a project name.",
+                "error": error,
                 "name": name,
                 "description": description or "",
+                "due_date": due_date_value,
             },
             status_code=400,
         )
 
-    project = Project(name=name, description=description, owner=current_user)
+    project = Project(
+        name=name,
+        description=description,
+        due_date=due_date,
+        owner=current_user,
+    )
     database.add(project)
     database.commit()
     return RedirectResponse(url="/dashboard", status_code=303)
@@ -444,6 +468,7 @@ def project_edit_page(
             "error": None,
             "name": project.name,
             "description": project.description or "",
+            "due_date": project.due_date.isoformat() if project.due_date else "",
         },
     )
 
@@ -471,23 +496,36 @@ async def update_project(
     form_data = await request.form()
     name = str(form_data.get("name", "")).strip()
     description = str(form_data.get("description", "")).strip() or None
+    due_date_value = str(form_data.get("due_date", "")).strip()
+    due_date = None
+    error = None
 
     if not name:
+        error = "Please enter a project name."
+    elif due_date_value:
+        try:
+            due_date = date.fromisoformat(due_date_value)
+        except ValueError:
+            error = "Please enter a valid due date."
+
+    if error:
         return templates.TemplateResponse(
             request=request,
             name="project_edit.html",
             context={
                 "request": request,
                 "project": project,
-                "error": "Please enter a project name.",
+                "error": error,
                 "name": name,
                 "description": description or "",
+                "due_date": due_date_value,
             },
             status_code=400,
         )
 
     project.name = name
     project.description = description
+    project.due_date = due_date
     database.commit()
     return RedirectResponse(url=f"/projects/{project.id}", status_code=303)
 

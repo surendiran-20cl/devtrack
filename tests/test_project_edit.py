@@ -1,3 +1,5 @@
+from datetime import date
+
 from sqlalchemy import select
 
 from app.models import Project, User
@@ -25,6 +27,7 @@ def _create_project(client, owner_id: int, name: str = "Original project") -> in
         project = Project(
             name=name,
             description="Original description",
+            due_date=date(2026, 11, 30),
             owner_id=owner_id,
         )
         database.add(project)
@@ -57,10 +60,15 @@ def test_user_can_edit_own_project(client):
     assert form_response.status_code == 200
     assert 'value="Original project"' in form_response.text
     assert "Original description</textarea>" in form_response.text
+    assert 'value="2026-11-30"' in form_response.text
 
     update_response = client.post(
         f"/projects/{project_id}/edit",
-        data={"name": "Updated project", "description": "Updated description"},
+        data={
+            "name": "Updated project",
+            "description": "Updated description",
+            "due_date": "2027-01-05",
+        },
         follow_redirects=False,
     )
 
@@ -75,6 +83,57 @@ def test_user_can_edit_own_project(client):
         project = database.scalar(select(Project).where(Project.id == project_id))
         assert project is not None
         assert project.owner_id is not None
+        assert project.due_date == date(2027, 1, 5)
+    finally:
+        database.close()
+
+
+def test_user_can_clear_own_project_due_date(client):
+    project_id = _create_user_and_project(client, "clear-date-owner", "clear-date@example.com")
+    _sign_in(client, "clear-date-owner")
+
+    response = client.post(
+        f"/projects/{project_id}/edit",
+        data={
+            "name": "Original project",
+            "description": "Original description",
+            "due_date": "",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.scalar(select(Project).where(Project.id == project_id))
+        assert project is not None
+        assert project.due_date is None
+    finally:
+        database.close()
+
+
+def test_invalid_project_due_date_is_rejected_without_saving(client):
+    project_id = _create_user_and_project(client, "invalid-edit-date", "invalid-edit-date@example.com")
+    _sign_in(client, "invalid-edit-date")
+
+    response = client.post(
+        f"/projects/{project_id}/edit",
+        data={
+            "name": "Changed project",
+            "description": "Changed description",
+            "due_date": "not-a-date",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Please enter a valid due date." in response.text
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.scalar(select(Project).where(Project.id == project_id))
+        assert project is not None
+        assert project.name == "Original project"
+        assert project.description == "Original description"
+        assert project.due_date == date(2026, 11, 30)
     finally:
         database.close()
 
