@@ -27,7 +27,7 @@ def test_logged_in_homepage_shows_dashboard_and_post_logout(client):
     finally:
         database.close()
 
-    login_response = client.post(
+    login_response = client.post_with_csrf(
         "/login",
         data={"username": "homepage-user", "password": "test-password"},
         follow_redirects=False,
@@ -60,7 +60,7 @@ def test_authenticated_pages_show_dashboard_and_logout_navigation(client):
     finally:
         database.close()
 
-    login_response = client.post(
+    login_response = client.post_with_csrf(
         "/login",
         data={"username": "workspace-user", "password": "test-password"},
         follow_redirects=False,

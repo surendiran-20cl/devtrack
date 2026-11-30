@@ -18,6 +18,7 @@
         {% if current_user %}
           <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
           <form class="nav-logout-form" action="{{ url_for('logout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="nav-link nav-button" type="submit">Log out</button>
           </form>
         {% else %}

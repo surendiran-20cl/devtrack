@@ -21,7 +21,7 @@ def _create_and_sign_in_user(client, username: str, email: str) -> User:
     finally:
         database.close()
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": username, "password": "test-password"},
         follow_redirects=False,
@@ -38,7 +38,7 @@ def _create_and_sign_in_user(client, username: str, email: str) -> User:
 def test_signed_in_user_can_create_project(client):
     user = _create_and_sign_in_user(client, "project-user", "project@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/projects/new",
         data={
             "name": "Website refresh",
@@ -67,7 +67,7 @@ def test_signed_in_user_can_create_project(client):
 def test_project_can_be_created_without_a_due_date(client):
     user = _create_and_sign_in_user(client, "no-deadline-user", "no-deadline@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/projects/new",
         data={"name": "Flexible project", "due_date": ""},
         follow_redirects=False,
@@ -89,7 +89,7 @@ def test_project_can_be_created_without_a_due_date(client):
 def test_invalid_project_due_date_is_rejected(client):
     _create_and_sign_in_user(client, "invalid-date-user", "invalid-date@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/projects/new",
         data={"name": "Invalid deadline", "due_date": "not-a-date"},
     )
@@ -113,7 +113,7 @@ def test_project_creation_form_redirects_unauthenticated_visitor(client):
 
 
 def test_project_creation_submission_redirects_unauthenticated_visitor(client):
-    response = client.post(
+    response = client.post_with_csrf(
         "/projects/new",
         data={"name": "Private project"},
         follow_redirects=False,

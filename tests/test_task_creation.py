@@ -38,7 +38,7 @@ def _sign_in(client, username: str, email: str) -> None:
     finally:
         database.close()
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": username, "password": "test-password"},
         follow_redirects=False,
@@ -50,7 +50,7 @@ def test_project_owner_can_create_task_with_form_values(client):
     project_id = _create_project(client, "task-owner", "task-owner@example.com")
     _sign_in(client, "task-owner", "task-owner@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/new",
         data={
             "title": "Prepare release notes",
@@ -85,7 +85,7 @@ def test_project_owner_can_create_task_with_form_values(client):
 def test_unauthenticated_visitor_cannot_create_task(client):
     project_id = _create_project(client, "private-task-owner", "private-task@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/new",
         data={"title": "Should not be saved"},
         follow_redirects=False,
@@ -104,7 +104,7 @@ def test_user_cannot_create_task_in_another_users_project(client):
     project_id = _create_project(client, "different-owner", "different-owner@example.com")
     _sign_in(client, "task-visitor", "task-visitor@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/new",
         data={"title": "Unauthorized task"},
         follow_redirects=False,
@@ -131,7 +131,7 @@ def test_invalid_task_form_is_rendered_with_error(client, form_values, message):
     project_id = _create_project(client, "validation-owner", "validation@example.com")
     _sign_in(client, "validation-owner", "validation@example.com")
 
-    response = client.post(f"/projects/{project_id}/tasks/new", data=form_values)
+    response = client.post_with_csrf(f"/projects/{project_id}/tasks/new", data=form_values)
 
     assert response.status_code == 400
     assert message in response.text

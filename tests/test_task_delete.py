@@ -23,7 +23,7 @@ def _create_project_with_tasks(client, username: str, email: str) -> tuple[int, 
 
 
 def _sign_in(client, username: str, email: str) -> None:
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": username, "password": "test-password"},
         follow_redirects=False,
@@ -38,7 +38,7 @@ def test_project_owner_can_delete_one_task_and_keep_sibling_tasks(client):
     _sign_in(client, "delete-task-owner", "delete-task@example.com")
 
     detail_response = client.get(f"/projects/{project_id}")
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/{task_id}/delete",
         follow_redirects=False,
     )
@@ -66,7 +66,7 @@ def test_unauthenticated_user_cannot_delete_task(client):
         client, "unauth-delete-owner", "unauth-delete@example.com"
     )
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/{task_id}/delete",
         follow_redirects=False,
     )
@@ -98,7 +98,7 @@ def test_user_cannot_delete_task_in_another_users_project(client):
         database.close()
     _sign_in(client, "delete-visitor", "delete-visitor@example.com")
 
-    response = client.post(f"/projects/{project_id}/tasks/{task_id}/delete")
+    response = client.post_with_csrf(f"/projects/{project_id}/tasks/{task_id}/delete")
 
     assert response.status_code == 404
     database = client.app.state.testing_session_local()

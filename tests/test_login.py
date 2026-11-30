@@ -35,7 +35,7 @@ def test_login_page_displays_form(client):
 def test_login_verifies_correct_credentials(client):
     _create_user(client, "testuser", "correct-password")
 
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": "testuser", "password": "correct-password"},
         follow_redirects=False,
@@ -59,18 +59,20 @@ def test_login_verifies_correct_credentials(client):
     try:
         user = database.scalar(select(User).where(User.username == "testuser"))
         assert user is not None
-        assert session_data == {"user_id": user.id}
+        assert set(session_data) == {"user_id", "csrf_token"}
+        assert session_data["user_id"] == user.id
+        assert isinstance(session_data["csrf_token"], str)
     finally:
         database.close()
 
 
 def test_login_shows_same_generic_error_for_invalid_credentials(client):
     _create_user(client, "testuser", "correct-password")
-    wrong_password_response = client.post(
+    wrong_password_response = client.post_with_csrf(
         "/login",
         data={"username": "testuser", "password": "wrong-password"},
     )
-    unknown_username_response = client.post(
+    unknown_username_response = client.post_with_csrf(
         "/login",
         data={"username": "unknown", "password": "wrong-password"},
     )
@@ -81,20 +83,19 @@ def test_login_shows_same_generic_error_for_invalid_credentials(client):
     assert expected_error in wrong_password_response.text
     assert expected_error in unknown_username_response.text
     assert "testuser" not in unknown_username_response.text
-    assert "session" not in wrong_password_response.cookies
-    assert "session" not in unknown_username_response.cookies
-    assert "session" not in client.cookies
+    assert client.get("/dashboard", follow_redirects=False).status_code == 303
 
 
-def test_logout_clears_the_session(client):
+def test_logout_clears_authenticated_session(client):
     _create_user(client, "testuser", "correct-password")
-    client.post(
+    client.post_with_csrf(
         "/login",
         data={"username": "testuser", "password": "correct-password"},
     )
     assert "session" in client.cookies
 
-    response = client.post("/logout", follow_redirects=True)
+    response = client.post_with_csrf("/logout", follow_redirects=True)
 
     assert response.status_code == 200
-    assert "session" not in client.cookies
+    assert "session" in client.cookies  # Login page has a fresh anonymous CSRF token.
+    assert client.get("/dashboard", follow_redirects=False).status_code == 303

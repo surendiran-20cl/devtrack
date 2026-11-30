@@ -32,7 +32,7 @@ def _create_task(client, username: str, email: str) -> tuple[int, int]:
 
 
 def _sign_in(client, username: str, email: str) -> None:
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": username, "password": "test-password"},
         follow_redirects=False,
@@ -58,7 +58,7 @@ def test_project_owner_can_update_task_and_values_are_persisted(client):
     project_id, task_id = _create_task(client, "update-task-owner", "update-task@example.com")
     _sign_in(client, "update-task-owner", "update-task@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/{task_id}/edit",
         data={
             "title": "Updated task",
@@ -96,7 +96,7 @@ def test_unauthenticated_user_cannot_view_or_submit_task_edit(client):
         f"/projects/{project_id}/tasks/{task_id}/edit",
         follow_redirects=False,
     )
-    update_response = client.post(
+    update_response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/{task_id}/edit",
         data={"title": "Unauthorized change"},
         follow_redirects=False,
@@ -125,7 +125,7 @@ def test_user_cannot_view_or_edit_task_in_another_users_project(client):
     _sign_in(client, "other-task-user", "other-task-user@example.com")
 
     form_response = client.get(f"/projects/{project_id}/tasks/{task_id}/edit")
-    update_response = client.post(
+    update_response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/{task_id}/edit",
         data={"title": "Unauthorized change"},
     )
@@ -154,7 +154,7 @@ def test_invalid_task_edit_is_rejected_without_saving(client, form_values, messa
     project_id, task_id = _create_task(client, "invalid-edit-owner", "invalid-edit@example.com")
     _sign_in(client, "invalid-edit-owner", "invalid-edit@example.com")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/tasks/{task_id}/edit",
         data=form_values,
     )

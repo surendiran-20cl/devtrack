@@ -17,6 +17,7 @@
         <a class="nav-link" href="{{ url_for('project_detail', project_id=project.id) }}">Project</a>
         <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
         <form class="nav-logout-form" action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="nav-link nav-button" type="submit">Log out</button>
         </form>
       </nav>
@@ -33,6 +34,7 @@
         {% endif %}
 
         <form action="{{ url_for('task_create_submit', project_id=project.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div class="form-field">
             <label for="title">Task title</label>
             <input id="title" name="title" type="text" value="{{ title }}" required>

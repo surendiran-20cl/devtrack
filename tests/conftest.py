@@ -1,4 +1,5 @@
 import os
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +18,23 @@ from app.database import Base, get_db
 from app.models import User
 
 app = main.app
+
+
+class CsrfTestClient(TestClient):
+    """Test client helper for submitting the same token that forms render."""
+
+    def post_with_csrf(self, url, *, data=None, **kwargs):
+        login_page = super().get("/login")
+        match = re.search(
+            r'<input type="hidden" name="csrf_token" value="([^"]+)"',
+            login_page.text,
+        )
+        if match is None:
+            raise AssertionError("The login page did not render a CSRF token")
+
+        form_data = dict(data or {})
+        form_data["csrf_token"] = match.group(1)
+        return super().post(url, data=form_data, **kwargs)
 
 
 @pytest.fixture
@@ -44,7 +62,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     try:
-        with TestClient(app) as test_client:
+        with CsrfTestClient(app) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.clear()

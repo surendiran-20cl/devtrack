@@ -32,6 +32,7 @@
         {% endif %}
 
         <form action="{{ url_for('login_submit') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div class="form-field">
             <label for="username">Username</label>
             <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username" required>

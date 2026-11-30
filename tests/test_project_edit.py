@@ -38,7 +38,7 @@ def _create_project(client, owner_id: int, name: str = "Original project") -> in
 
 
 def _sign_in(client, username: str) -> None:
-    response = client.post(
+    response = client.post_with_csrf(
         "/login",
         data={"username": username, "password": "test-password"},
         follow_redirects=False,
@@ -62,7 +62,7 @@ def test_user_can_edit_own_project(client):
     assert "Original description</textarea>" in form_response.text
     assert 'value="2026-11-30"' in form_response.text
 
-    update_response = client.post(
+    update_response = client.post_with_csrf(
         f"/projects/{project_id}/edit",
         data={
             "name": "Updated project",
@@ -92,7 +92,7 @@ def test_user_can_clear_own_project_due_date(client):
     project_id = _create_user_and_project(client, "clear-date-owner", "clear-date@example.com")
     _sign_in(client, "clear-date-owner")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/edit",
         data={
             "name": "Original project",
@@ -116,7 +116,7 @@ def test_invalid_project_due_date_is_rejected_without_saving(client):
     project_id = _create_user_and_project(client, "invalid-edit-date", "invalid-edit-date@example.com")
     _sign_in(client, "invalid-edit-date")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/edit",
         data={
             "name": "Changed project",
@@ -144,7 +144,7 @@ def test_user_cannot_edit_another_users_project(client):
     _sign_in(client, "different-user")
 
     form_response = client.get(f"/projects/{project_id}/edit")
-    update_response = client.post(
+    update_response = client.post_with_csrf(
         f"/projects/{project_id}/edit",
         data={"name": "Stolen project", "description": "Changed by another user"},
     )
@@ -165,7 +165,7 @@ def test_nonexistent_project_cannot_be_edited(client):
     _sign_in(client, "existing-user")
 
     form_response = client.get("/projects/99999/edit")
-    update_response = client.post(
+    update_response = client.post_with_csrf(
         "/projects/99999/edit",
         data={"name": "No project", "description": "Nothing to update"},
     )
@@ -176,7 +176,7 @@ def test_nonexistent_project_cannot_be_edited(client):
 
 def test_unauthenticated_user_cannot_access_edit_form_or_submit_changes(client):
     form_response = client.get("/projects/1/edit", follow_redirects=False)
-    update_response = client.post(
+    update_response = client.post_with_csrf(
         "/projects/1/edit",
         data={"name": "Changed", "description": "Changed"},
         follow_redirects=False,
@@ -192,7 +192,7 @@ def test_empty_project_name_is_rejected(client):
     project_id = _create_user_and_project(client, "blank-name-user", "blank@example.com")
     _sign_in(client, "blank-name-user")
 
-    response = client.post(
+    response = client.post_with_csrf(
         f"/projects/{project_id}/edit",
         data={"name": "   ", "description": "Keep this description"},
     )

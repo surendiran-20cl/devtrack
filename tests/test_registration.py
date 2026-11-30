@@ -22,7 +22,7 @@ def test_registration_page_displays_form(client):
 
 
 def test_registration_creates_user_with_hashed_password(client):
-    response = client.post(
+    response = client.post_with_csrf(
         "/register",
         data={"username": "newuser", "email": "new@example.com", "password": "secret123"},
         follow_redirects=True,
@@ -39,7 +39,7 @@ def test_registration_creates_user_with_hashed_password(client):
 
 
 def test_registration_rejects_duplicate_username(saved_user):
-    response = saved_user.post(
+    response = saved_user.post_with_csrf(
         "/register",
         data={"username": "existing", "email": "different@example.com", "password": "secret123"},
     )
@@ -49,7 +49,7 @@ def test_registration_rejects_duplicate_username(saved_user):
 
 
 def test_registration_rejects_duplicate_email(saved_user):
-    response = saved_user.post(
+    response = saved_user.post_with_csrf(
         "/register",
         data={"username": "different", "email": "existing@example.com", "password": "secret123"},
     )
@@ -59,7 +59,7 @@ def test_registration_rejects_duplicate_email(saved_user):
 
 
 def test_registration_requires_all_fields(client):
-    response = client.post(
+    response = client.post_with_csrf(
         "/register",
         data={"username": "newuser", "email": "", "password": "secret123"},
     )
