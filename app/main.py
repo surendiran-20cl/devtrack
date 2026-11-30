@@ -4,6 +4,13 @@ from datetime import date
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+APP_DIR = Path(__file__).resolve().parent
+
+# Load database and session settings before importing app modules that read them.
+load_dotenv(APP_DIR.parent / ".env")
+
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -17,14 +24,6 @@ from app.database import Base, engine, get_db, migrate_project_due_date
 from app.dependencies import get_current_user
 from app.models import Project, Task, User
 from app.security import hash_password, verify_password
-
-from dotenv import load_dotenv
-
-
-APP_DIR = Path(__file__).resolve().parent
-
-# Load .env from the project root (one level above the app directory).
-load_dotenv(APP_DIR.parent / ".env")
 
 SESSION_SECRET = os.environ.get("DEVTRACK_SESSION_SECRET")
 if not SESSION_SECRET:
@@ -42,7 +41,8 @@ SESSION_COOKIE_SECURE = os.environ.get("DEVTRACK_SESSION_HTTPS_ONLY", "").lower(
 async def lifespan(_: FastAPI):
     """Create missing database tables when the local app starts."""
     Base.metadata.create_all(bind=engine)
-    migrate_project_due_date(engine)
+    if engine.dialect.name == "sqlite":
+        migrate_project_due_date(engine)
     yield
 
 
