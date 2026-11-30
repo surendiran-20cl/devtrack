@@ -67,6 +67,7 @@ def test_project_owner_can_see_project_tasks(client):
     database = client.app.state.testing_session_local()
     try:
         project = database.get(Project, project_id)
+        project.due_date = date(2026, 12, 31)
         project.tasks.append(
             Task(
                 title="Review design",
@@ -84,6 +85,7 @@ def test_project_owner_can_see_project_tasks(client):
     response = client.get(f"/projects/{project_id}")
 
     assert response.status_code == 200
+    assert "Project deadline: Dec 31, 2026" in response.text
     assert "Review design" in response.text
     assert "Status: In Progress" in response.text
     assert "1 of 2 tasks completed" in response.text
@@ -100,6 +102,7 @@ def test_project_without_tasks_displays_empty_state(client):
     response = client.get(f"/projects/{project_id}")
 
     assert response.status_code == 200
+    assert "No deadline set" in response.text
     assert "No tasks yet. Create a task to get started." in response.text
     assert "0 of 0 tasks completed" in response.text
     assert "0% complete" in response.text
