@@ -62,16 +62,18 @@
               {% for task in tasks %}
                 <li class="task-item">
                   <h3>{{ task.title }}</h3>
-                  <p>Status: {{ task.status.replace("_", " ")|title }}</p>
-                  <p>Priority: {{ task.priority|title }}</p>
-                  {% if task.due_date %}
-                    <p>Due: {{ task.due_date.strftime("%b %d, %Y") }}</p>
-                    {% if task.due_date < today and task.status != "completed" %}
-                      <p class="overdue-label">Overdue</p>
+                  <div class="task-meta">
+                    <p>Status: {{ task.status.replace("_", " ")|title }}</p>
+                    <p>Priority: {{ task.priority|title }}</p>
+                    {% if task.due_date %}
+                      <p>Due: {{ task.due_date.strftime("%b %d, %Y") }}</p>
+                      {% if task.due_date < today and task.status != "completed" %}
+                        <p class="overdue-label">Overdue</p>
+                      {% endif %}
+                    {% else %}
+                      <p>No due date</p>
                     {% endif %}
-                  {% else %}
-                    <p>No due date</p>
-                  {% endif %}
+                  </div>
                   <div class="task-actions" aria-label="Actions for {{ task.title }}">
                     <a class="text-link" href="{{ url_for('task_edit', project_id=project.id, task_id=task.id) }}">Edit task</a>
                     <form class="delete-task-form" action="{{ url_for('task_delete', project_id=project.id, task_id=task.id) }}" method="post" onsubmit="return confirm('Delete this task? This action cannot be undone.');">
