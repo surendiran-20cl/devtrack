@@ -435,6 +435,7 @@ def project_detail(
             "total_tasks": total_tasks,
             "completed_tasks": completed_tasks,
             "progress_percentage": progress_percentage,
+            "today": date.today(),
         },
     )
 

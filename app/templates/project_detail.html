@@ -63,6 +63,9 @@
                   <p>Priority: {{ task.priority|title }}</p>
                   {% if task.due_date %}
                     <p>Due: {{ task.due_date.strftime("%b %d, %Y") }}</p>
+                    {% if task.due_date < today and task.status != "completed" %}
+                      <p class="overdue-label">Overdue</p>
+                    {% endif %}
                   {% else %}
                     <p>No due date</p>
                   {% endif %}

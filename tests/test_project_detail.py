@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 
@@ -107,6 +107,90 @@ def test_project_without_tasks_displays_empty_state(client):
     assert "0 of 0 tasks completed" in response.text
     assert "0% complete" in response.text
     assert 'style="width: 0%;"' in response.text
+
+
+def test_overdue_task_displays_overdue_label(client):
+    project_id = _create_user_and_project(client, "overdue-owner", "overdue@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.append(
+            Task(
+                title="Past due task",
+                due_date=date.today() - timedelta(days=1),
+                status="todo",
+            )
+        )
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "overdue-owner", "overdue@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "Overdue" in response.text
+
+
+def test_task_due_today_does_not_display_overdue_label(client):
+    project_id = _create_user_and_project(client, "today-owner", "today@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.append(Task(title="Due today", due_date=date.today(), status="todo"))
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "today-owner", "today@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "Due today" in response.text
+    assert "Overdue" not in response.text
+
+
+def test_task_without_due_date_does_not_display_overdue_label(client):
+    project_id = _create_user_and_project(client, "no-date-owner", "no-date@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.append(Task(title="No due date task", status="todo"))
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "no-date-owner", "no-date@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "No due date task" in response.text
+    assert "No due date" in response.text
+    assert "Overdue" not in response.text
+
+
+def test_completed_task_with_past_due_date_does_not_display_overdue_label(client):
+    project_id = _create_user_and_project(client, "completed-owner", "completed@example.com")
+    database = client.app.state.testing_session_local()
+    try:
+        project = database.get(Project, project_id)
+        project.tasks.append(
+            Task(
+                title="Completed past due task",
+                due_date=date.today() - timedelta(days=1),
+                status="completed",
+            )
+        )
+        database.commit()
+    finally:
+        database.close()
+    _create_and_sign_in_user(client, "completed-owner", "completed@example.com")
+
+    response = client.get(f"/projects/{project_id}")
+
+    assert response.status_code == 200
+    assert "Completed past due task" in response.text
+    assert "Overdue" not in response.text
 
 
 def test_tasks_from_another_users_project_are_not_shown(client):
