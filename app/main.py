@@ -395,11 +395,23 @@ def project_detail(
     tasks = database.scalars(
         select(Task).where(Task.project_id == project.id).order_by(Task.id)
     ).all()
+    total_tasks = len(tasks)
+    completed_tasks = sum(1 for task in tasks if task.status == "completed")
+    progress_percentage = (
+        completed_tasks / total_tasks * 100 if total_tasks else 0
+    )
 
     return templates.TemplateResponse(
         request=request,
         name="project_detail.html",
-        context={"request": request, "project": project, "tasks": tasks},
+        context={
+            "request": request,
+            "project": project,
+            "tasks": tasks,
+            "total_tasks": total_tasks,
+            "completed_tasks": completed_tasks,
+            "progress_percentage": progress_percentage,
+        },
     )
 
 

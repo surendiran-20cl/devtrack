@@ -72,6 +72,9 @@ def test_project_owner_can_update_task_and_values_are_persisted(client):
 
     assert response.status_code == 303
     assert response.headers["location"] == f"/projects/{project_id}"
+    detail_response = client.get(f"/projects/{project_id}")
+    assert "1 of 1 tasks completed" in detail_response.text
+    assert "100% complete" in detail_response.text
     database = client.app.state.testing_session_local()
     try:
         task = database.scalar(select(Task).where(Task.id == task_id))

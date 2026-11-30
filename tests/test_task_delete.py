@@ -47,6 +47,9 @@ def test_project_owner_can_delete_one_task_and_keep_sibling_tasks(client):
     assert "confirm('Delete this task?" in detail_response.text
     assert response.status_code == 303
     assert response.headers["location"] == f"/projects/{project_id}"
+    detail_after_delete = client.get(f"/projects/{project_id}")
+    assert "0 of 1 tasks completed" in detail_after_delete.text
+    assert "0% complete" in detail_after_delete.text
     database = client.app.state.testing_session_local()
     try:
         assert database.scalar(select(Task).where(Task.id == task_id)) is None

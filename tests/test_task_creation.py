@@ -64,6 +64,9 @@ def test_project_owner_can_create_task_with_form_values(client):
 
     assert response.status_code == 303
     assert response.headers["location"] == f"/projects/{project_id}"
+    detail_response = client.get(f"/projects/{project_id}")
+    assert "0 of 1 tasks completed" in detail_response.text
+    assert "0% complete" in detail_response.text
     database = client.app.state.testing_session_local()
     try:
         task = database.scalar(

@@ -75,6 +75,7 @@ def test_project_owner_can_see_project_tasks(client):
                 due_date=date(2026, 12, 20),
             )
         )
+        project.tasks.append(Task(title="Ship feature", status="completed"))
         database.commit()
     finally:
         database.close()
@@ -85,6 +86,9 @@ def test_project_owner_can_see_project_tasks(client):
     assert response.status_code == 200
     assert "Review design" in response.text
     assert "Status: In Progress" in response.text
+    assert "1 of 2 tasks completed" in response.text
+    assert "50% complete" in response.text
+    assert 'style="width: 50.0%;"' in response.text
     assert "Priority: High" in response.text
     assert "Due: Dec 20, 2026" in response.text
 
@@ -97,6 +101,9 @@ def test_project_without_tasks_displays_empty_state(client):
 
     assert response.status_code == 200
     assert "No tasks yet. Create a task to get started." in response.text
+    assert "0 of 0 tasks completed" in response.text
+    assert "0% complete" in response.text
+    assert 'style="width: 0%;"' in response.text
 
 
 def test_tasks_from_another_users_project_are_not_shown(client):

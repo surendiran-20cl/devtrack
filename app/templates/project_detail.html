@@ -38,6 +38,15 @@
             <button class="delete-button" type="submit">Delete project</button>
           </form>
         </div>
+        <section class="progress-summary" aria-labelledby="progress-heading">
+          <h2 id="progress-heading">Project progress</h2>
+          <p>{{ completed_tasks }} of {{ total_tasks }} tasks completed</p>
+          <p>{{ progress_percentage|round|int }}% complete</p>
+          <div class="progress-track" role="progressbar" aria-label="Project progress"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_percentage|round|int }}">
+            <div class="progress-fill" style="width: {{ progress_percentage }}%;"></div>
+          </div>
+        </section>
         <section class="task-list-section" aria-labelledby="task-list-heading">
           <h2 id="task-list-heading">Tasks</h2>
           {% if tasks %}
