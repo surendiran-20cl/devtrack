@@ -1,20 +1,24 @@
 from collections.abc import Generator
+import os
 from pathlib import Path
 
 from sqlalchemy import Engine, URL, create_engine, inspect
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "devtrack.db"
-DATABASE_URL = URL.create(
+DEFAULT_DATABASE_URL = URL.create(
     drivername="sqlite",
     database=str(DATABASE_PATH),
 )
+DATABASE_URL = os.environ.get("DEVTRACK_DATABASE_URL") or DEFAULT_DATABASE_URL
 
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False},
-)
+engine_options = {}
+if make_url(DATABASE_URL).get_backend_name() == "sqlite":
+    engine_options["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, **engine_options)
 SessionLocal = sessionmaker(
     bind=engine,
     autocommit=False,
