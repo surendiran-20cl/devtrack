@@ -47,6 +47,25 @@ $env:DEVTRACK_SESSION_SECRET = (python -c "import secrets; print(secrets.token_u
 
 A shell environment variable takes precedence over the `.env` value. Keep the same secret while you want existing browser sessions to remain valid. For HTTPS deployments, set `DEVTRACK_SESSION_HTTPS_ONLY=true` so the session cookie uses the `Secure` flag. Leave it unset for local HTTP development.
 
+## Production operations
+
+In Render, set `DEVTRACK_DATABASE_URL` to the Neon connection URL with the `postgresql+psycopg://` prefix. Keep it and `DEVTRACK_SESSION_SECRET` in Render’s private environment settings; don’t put either value in source code, the README, or logs. Generate a random session secret and keep it stable so existing sessions remain valid. Set `DEVTRACK_SESSION_HTTPS_ONLY=true` for the HTTPS deployment.
+
+To make a manual backup, install PostgreSQL client tools. In the Neon Console, open **Connect**, turn **Connection pooling** off, and copy the direct connection URL. For `pg_dump`, use the standard `postgresql://` URL shown by Neon, not the app’s SQLAlchemy `postgresql+psycopg://` URL.
+
+Create the `DevTrackBackups` folder in your Windows user directory before running these commands. They prompt without displaying the URL or saving it in command history. The URL is briefly held in the current process environment while `pg_dump` runs:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\DevTrackBackups"
+
+$secureUrl = Read-Host "Paste the direct Neon URL" -AsSecureString
+$env:NEON_BACKUP_URL = [System.Net.NetworkCredential]::new("", $secureUrl).Password
+pg_dump -Fc -d $env:NEON_BACKUP_URL -f "$env:USERPROFILE\DevTrackBackups\devtrack-backup.dump"
+Remove-Item Env:NEON_BACKUP_URL
+Remove-Variable secureUrl
+```
+
+Restore a custom-format backup with `pg_restore` into an appropriate target database. Keep backup files secure and outside the repository; don’t commit them or connection details. Neon’s [backup guide](https://github.com/neondatabase/website/blob/main/content/docs/manage/backup-pg-dump.md) recommends using a direct, unpooled connection for dumps.
 ## Initialize the local database
 
 The SQLite file `devtrack.db` is stored in the project root and ignored by Git. At startup, the app creates any missing tables for the models in `app/models.py`, including the tasks table. For an older database without the project `due_date` column, startup adds that column while preserving existing data. There is no general migration system yet, so future schema changes will need a deliberate migration.
