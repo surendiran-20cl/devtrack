@@ -1,23 +1,50 @@
 # DevTrack
 
-DevTrack is a personal project and task management web application built with FastAPI, SQLAlchemy, SQLite, Jinja2, and HTML/CSS. Users can register, sign in, and manage their own projects and the tasks in those projects.
+DevTrack is a personal project and task management web app. It helps users organize projects, manage their tasks, and see progress and deadlines in one place. Each account can access only its own projects and tasks.
 
-## Current features
+**Live demo:** [devtrack-qore.onrender.com](https://devtrack-qore.onrender.com/)
 
-- User registration with unique usernames and email addresses. Passwords are stored as Argon2 hashes.
-- Login uses a signed-cookie session. Successful login redirects to `/dashboard`; invalid credentials show a generic error on the login page.
-- Logout clears the session using `POST /logout`.
-- The protected dashboard lists only the signed-in user's projects, shows each project's task-based progress and optional deadline, and provides an empty state when there are no projects.
-- Users can create, view, edit, and delete their own projects. Project lookups and changes check ownership; another user's project returns a not-found response.
-- Users can create, view, edit, and delete tasks from their project detail page. Each task belongs to one project and has a required title, optional description, status (`todo`, `in_progress`, or `completed`), priority (`low`, `medium`, or `high`), and optional calendar due date.
-- Project detail pages show task-based progress, completed and pending task counts, the optional project deadline, and an empty state when there are no tasks. Tasks past their due date are marked overdue unless completed.
-- Task lists show the title, status, priority, and due date, with an empty state for projects without tasks. New tasks default to `todo` status and `medium` priority.
-- Task pages and actions require sign-in and verify ownership through the parent project. A task ID by itself does not grant access; another user's project or tasks return a not-found response. Task forms validate required titles, status, priority, and due dates on the server.
-- Homepage navigation shows Register and Log in when signed out, and Dashboard and Log out when signed in.
+## Screenshots
 
-Task totals across all projects are not shown on the dashboard.
+### Dashboard
 
-## Install and configure
+![DevTrack dashboard](screenshots/dashboard.png)
+
+### Project details
+
+![Project details with progress and deadlines](screenshots/project-details.png)
+
+### Tasks
+
+![Tasks within a project](screenshots/tasks.png)
+
+## Key features
+
+- Account registration, login, and logout.
+- Create, view, edit, and delete personal projects and tasks.
+- Track task status and priority, project progress, and project/task due dates.
+- See completed and pending task counts on project details, with overdue indicators for unfinished tasks.
+- Protected pages and server-side ownership checks for project and task actions.
+
+## Technology stack
+
+- **Backend:** Python, FastAPI, SQLAlchemy
+- **Pages:** Jinja2 templates, HTML, CSS
+- **Database:** SQLite for local development; PostgreSQL with Psycopg for production
+- **Authentication:** signed-cookie sessions and Argon2 password hashing
+- **Testing:** pytest and FastAPI TestClient
+
+## Application architecture
+
+The app is a server-rendered FastAPI application. Routes in `app/main.py` handle page requests and HTML form submissions. Dependencies provide the signed-in user and a SQLAlchemy database session; models in `app/models.py` define users, projects, and tasks. Routes render Jinja2 templates from `app/templates/`, while `app/static/css/styles.css` supplies the styling. Project progress is calculated from completed tasks rather than stored as a separate editable value.
+
+A typical request flows from a browser form to a FastAPI route, which checks the session, validates the request and ownership, reads or updates data through SQLAlchemy, then renders a page or redirects after a successful change.
+
+The following diagram shows the main components involved in handling a typical page request.
+
+![DevTrack application architecture](screenshots/mermaid-diagram.png)
+
+## Run locally
 
 From the project folder, use PowerShell to create and activate a virtual environment and install dependencies:
 
@@ -27,33 +54,63 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-DevTrack requires a private session-signing secret in `DEVTRACK_SESSION_SECRET`. The app loads a `.env` file from the project root when it starts. To create a `.env` file, generate a random value and copy the output:
+Generate a session secret:
 
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-To use a root-level `.env` file instead, copy the generated value into it:
-
-```dotenv
-DEVTRACK_SESSION_SECRET=paste-your-generated-value-here
-```
-
-Replace the example text with the generated value. `.env` is ignored by Git; do not commit it or share its contents. You can also set the secret in the current PowerShell session instead:
+Create a root-level `.env` file and set `DEVTRACK_SESSION_SECRET` to the generated value. `.env` is ignored by Git; do not commit it or share its contents. Alternatively, set the secret in the current PowerShell session:
 
 ```powershell
 $env:DEVTRACK_SESSION_SECRET = (python -c "import secrets; print(secrets.token_urlsafe(32))")
 ```
 
-A shell environment variable takes precedence over the `.env` value. Keep the same secret while you want existing browser sessions to remain valid. For HTTPS deployments, set `DEVTRACK_SESSION_HTTPS_ONLY=true` so the session cookie uses the `Secure` flag. Leave it unset for local HTTP development.
+Start the app:
 
-## Production operations
+```powershell
+python -m uvicorn app.main:app --reload
+```
 
-In Render, set `DEVTRACK_DATABASE_URL` to the Neon connection URL with the `postgresql+psycopg://` prefix. Keep it and `DEVTRACK_SESSION_SECRET` in Render’s private environment settings; don’t put either value in source code, the README, or logs. Generate a random session secret and keep it stable so existing sessions remain valid. Set `DEVTRACK_SESSION_HTTPS_ONLY=true` for the HTTPS deployment.
+Open <http://127.0.0.1:8000> and register an account. The local SQLite database, `devtrack.db`, is created in the project root at startup. Startup also adds the project `due_date` column to an older SQLite database when needed.
 
-To make a manual backup, install PostgreSQL client tools. In the Neon Console, open **Connect**, turn **Connection pooling** off, and copy the direct connection URL. For `pg_dump`, use the standard `postgresql://` URL shown by Neon, not the app’s SQLAlchemy `postgresql+psycopg://` URL.
+## Environment variables
 
-Create the `DevTrackBackups` folder in your Windows user directory before running these commands. They prompt without displaying the URL or saving it in command history. The URL is briefly held in the current process environment while `pg_dump` runs:
+The app loads `.env` from the project root at startup. A shell or deployment environment variable takes precedence over a value in `.env`.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DEVTRACK_SESSION_SECRET` | Yes | Signs the session cookie. Keep it private and stable to preserve existing sessions. |
+| `DEVTRACK_DATABASE_URL` | No | SQLAlchemy database URL. If unset, the app uses the local `devtrack.db` SQLite file. For PostgreSQL, use the `postgresql+psycopg://` driver prefix. |
+| `DEVTRACK_SESSION_HTTPS_ONLY` | No | Set to `true` for HTTPS deployments to mark the session cookie `Secure`. Leave unset for local HTTP development. |
+
+## Run tests
+
+Run the full test suite with:
+
+```powershell
+python -m pytest
+```
+
+Tests use an isolated in-memory SQLite database rather than the local `devtrack.db`. The suite covers registration and login, session and CSRF behavior, project and task creation/editing/deletion, ownership checks, validation, dashboard and project progress, and database initialization. This README does not claim a test run result.
+
+## Security measures
+
+- Passwords are stored as Argon2 hashes.
+- Signed-cookie sessions expire after 30 minutes and use `SameSite=Lax`; the `Secure` cookie flag can be enabled for HTTPS deployments.
+- State-changing forms validate a session CSRF token.
+- Project and task reads and changes check the signed-in user's ownership.
+- User-submitted fields are validated on the server, and Jinja2 templates use default escaping.
+
+## Production deployment and operations
+
+The live app is deployed on Render and uses Neon PostgreSQL. Configure `DEVTRACK_DATABASE_URL` in Render with the `postgresql+psycopg://` prefix. Set `DEVTRACK_SESSION_SECRET` as a private environment variable and set `DEVTRACK_SESSION_HTTPS_ONLY=true` for the HTTPS deployment. Do not put secrets or database URLs in source code, this README, or logs.
+
+### Manual Neon backup
+
+Install PostgreSQL client tools. In the Neon Console, open **Connect**, turn **Connection pooling** off, and copy the direct connection URL. `pg_dump` needs the standard `postgresql://` URL, not the app's SQLAlchemy `postgresql+psycopg://` URL.
+
+Create the `DevTrackBackups` folder in your Windows user directory before running these commands. The secure prompt does not display the URL or place it in command history; the URL is briefly held in the current process environment while `pg_dump` runs:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\DevTrackBackups"
@@ -65,54 +122,33 @@ Remove-Item Env:NEON_BACKUP_URL
 Remove-Variable secureUrl
 ```
 
-Restore a custom-format backup with `pg_restore` into an appropriate target database. Keep backup files secure and outside the repository; don’t commit them or connection details. Neon’s [backup guide](https://github.com/neondatabase/website/blob/main/content/docs/manage/backup-pg-dump.md) recommends using a direct, unpooled connection for dumps.
-## Initialize the local database
+Restore a custom-format archive with `pg_restore` into an appropriate target database. Keep backup files secure and outside the repository; do not commit them or connection details. See Neon’s [backup guide](https://github.com/neondatabase/website/blob/main/content/docs/manage/backup-pg-dump.md) for details.
 
-The SQLite file `devtrack.db` is stored in the project root and ignored by Git. At startup, the app creates any missing tables for the models in `app/models.py`, including the tasks table. For an older database without the project `due_date` column, startup adds that column while preserving existing data. There is no general migration system yet, so future schema changes will need a deliberate migration.
+## Known limitations and possible improvements
 
-Start the app as described below to initialize the database.
+- The dashboard does not show task totals across all projects.
+- There is no general database migration system yet; startup handles only missing tables and the existing SQLite project-deadline column update.
 
-## Start the app
-
-With the virtual environment active and `DEVTRACK_SESSION_SECRET` configured in the shell or `.env` file:
-
-```powershell
-python -m uvicorn app.main:app --reload
-```
-
-Open <http://127.0.0.1:8000>. Register at `/register` and sign in at `/login`. The dashboard at `/dashboard` links to your projects. Open a project to create, view, edit, and delete its tasks; task actions are available only to the owner of that project.
-
-## Run tests
-
-The tests use a separate temporary SQLite database and do not use the local `devtrack.db` file.
-
-```powershell
-python -m pytest
-```
+Possible next steps include adding dashboard-wide task totals and adopting a migration tool for future schema changes.
 
 ## Project structure
 
 ```text
 devtrack/
 |-- app/
-|   |-- database.py
-|   |-- dependencies.py
-|   |-- main.py
-|   |-- models.py
-|   |-- security.py
+|   |-- database.py       # Database engine and session setup
+|   |-- dependencies.py   # Current-user dependency
+|   |-- main.py           # FastAPI routes, sessions, and form handling
+|   |-- models.py         # SQLAlchemy models
+|   |-- security.py       # Password hashing and verification
 |   |-- static/css/styles.css
-|   `-- templates/
-|       |-- dashboard.html
-|       |-- home.html
-|       |-- login.html
-|       |-- project_create.html
-|       |-- project_detail.html
-|       |-- project_edit.html
-|       |-- task_create.html
-|       |-- task_edit.html
-|       `-- register.html
-|-- tests/
+|   `-- templates/        # Jinja2 pages
+|-- screenshots/          # Deployed application screenshots
+|-- tests/                # pytest suite
 |-- requirements.txt
-|-- AGENTS.md
 `-- README.md
 ```
+
+## License
+
+No license is currently specified in this repository.
